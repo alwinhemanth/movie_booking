@@ -119,6 +119,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #f3a5b2; border-c
 .poster-large { width: 220px; flex-shrink: 0; }
 .trailer-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .trailer a { display: block; margin-top: 6px; font-weight: 600; }
+.pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pagination .button { min-width: 34px; }
 
 .movie-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
 .movie-card { background: var(--surface); border-radius: var(--radius); overflow: hidden; color: var(--ink); border: 1px solid var(--line); transition: transform 0.15s; }
