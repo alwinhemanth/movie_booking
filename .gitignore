@@ -1,0 +1,18 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local database
+backend/booking.db
+
+# Node / build
+frontend/node_modules/
+frontend/dist/
+
+# Env
+.env
+
+# Legacy PHP data dump (contains personal data)
+backend/scripts/legacy/db_movie.sql

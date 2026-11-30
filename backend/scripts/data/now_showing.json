@@ -1,0 +1,175 @@
+{
+  "_about": "Movies released in Kerala in Oct-Nov 2026, as of 30 Nov 2026. Sources: Wikipedia 'List of Malayalam films of 2026' (Malayalam titles) and district.in Kochi listings (Scene, Chitukurinji, Nanakutty). Posters are generated title cards, not official artwork. Apply with: python -m scripts.seed_now_showing",
+  "movies": [
+    {
+      "movie_name": "Bachelor Party D'eux",
+      "language": "Malayalam",
+      "director": "Amal Neerad",
+      "cast": "Naslen, Kunchacko Boban, Soubin Shahir, Tovino Thomas",
+      "release_date": "2026-11-19",
+      "description": "Malayalam film directed by Amal Neerad.",
+      "image": "images/posters/bachelor-party-deux.png"
+    },
+    {
+      "movie_name": "Hail Mary",
+      "language": "Malayalam",
+      "director": "Vishnu Revikumar",
+      "cast": "Kunchacko Boban, Suraj Venjaramoodu, Anu Sithara, Jagadish",
+      "release_date": "2026-11-26",
+      "description": "Malayalam film directed by Vishnu Revikumar.",
+      "image": "images/posters/hail-mary.png"
+    },
+    {
+      "movie_name": "Cosmic Samson",
+      "language": "Malayalam",
+      "director": "Abhijith Joseph",
+      "cast": "Sandeep Pradeep, Mukesh, Miya George, Althaf Salim",
+      "release_date": "2026-11-27",
+      "description": "Malayalam film directed by Abhijith Joseph.",
+      "image": "images/posters/cosmic-samson.png"
+    },
+    {
+      "movie_name": "Prempaatta",
+      "language": "Malayalam",
+      "director": "Aamir Pallikkal",
+      "cast": "Joemon Jyothir, Saiju Kurup, Anusree, Rajesh Madhavan",
+      "release_date": "2026-11-27",
+      "description": "Malayalam film directed by Aamir Pallikkal.",
+      "image": "images/posters/prempaatta.png"
+    },
+    {
+      "movie_name": "Disco",
+      "language": "Malayalam",
+      "director": "Ullas Chemban",
+      "cast": "Antony Varghese, Arjun Ashokan, Femina George, Gayathri Suresh",
+      "release_date": "2026-11-06",
+      "description": "Malayalam film directed by Ullas Chemban.",
+      "image": "images/posters/disco.png"
+    },
+    {
+      "movie_name": "Melcow Pondicherry",
+      "language": "Malayalam",
+      "director": "Nikhil Mohan",
+      "cast": "Arjun Ashokan, Balu Varghese, Althaf Salim, Sarath Sabha",
+      "release_date": "2026-11-06",
+      "description": "Malayalam film directed by Nikhil Mohan.",
+      "image": "images/posters/melcow-pondicherry.png"
+    },
+    {
+      "movie_name": "Bouma",
+      "language": "Malayalam",
+      "director": "Rejin S Babu",
+      "cast": "Dileesh Pothan, Vineeth, Sagar Surya, Aditi Balan",
+      "release_date": "2026-11-06",
+      "description": "Malayalam film directed by Rejin S Babu.",
+      "image": "images/posters/bouma.png"
+    },
+    {
+      "movie_name": "Scene",
+      "language": "Tamil",
+      "director": "Jithu Madhavan",
+      "cast": "Cast details to be announced",
+      "release_date": "2026-11-06",
+      "description": "Tamil (also in Telugu and Hindi) · UA16+ · Action, Comedy, Thriller · 2h 29m. Directed by Jithu Madhavan.",
+      "image": "images/posters/scene.png"
+    },
+    {
+      "movie_name": "Chitukurinji",
+      "language": "Tamil",
+      "director": "VJ Meenakshi Sundharam",
+      "cast": "Rajith Menon, Deepshikha Chandran, Naksha Saran, Sriram Karthik",
+      "release_date": "2026-11-27",
+      "description": "Tamil · U · Romance, Fantasy · 2h 27m. Directed by VJ Meenakshi Sundharam. A research scholar from Cochin and a doctor from Nellore are drawn together by chance, and their journey uncovers a secret passed down through generations.",
+      "image": "images/posters/chitukurinji.png"
+    },
+    {
+      "movie_name": "Nanakutty",
+      "language": "Telugu",
+      "director": "Mu. Maran",
+      "cast": "Vijay Antony, Preethi Asrani, Bagavathi Perumal, Haripriya Isai",
+      "release_date": "2026-11-27",
+      "description": "Telugu · UA16+ · Family, Drama, Action · 2h 14m. Directed by Mu. Maran. A father is pulled into a dangerous underworld when he sets out to protect his daughter from those who threaten her life.",
+      "image": "images/posters/nanakutty.png"
+    }
+  ],
+  "schedule": [
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 1",
+      "start_time": "10:00",
+      "movie": "Bachelor Party D'eux"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 1",
+      "start_time": "14:00",
+      "movie": "Hail Mary"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 1",
+      "start_time": "18:00",
+      "movie": "Bachelor Party D'eux"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 1",
+      "start_time": "21:00",
+      "movie": "Hail Mary"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 2",
+      "start_time": "10:00",
+      "movie": "Cosmic Samson"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 2",
+      "start_time": "14:00",
+      "movie": "Disco"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 2",
+      "start_time": "18:00",
+      "movie": "Cosmic Samson"
+    },
+    {
+      "theatre": "Nadam",
+      "screen": "Screen 2",
+      "start_time": "21:00",
+      "movie": "Scene"
+    },
+    {
+      "theatre": "Smitha",
+      "screen": "Screen 1",
+      "start_time": "10:00",
+      "movie": "Prempaatta"
+    },
+    {
+      "theatre": "Smitha",
+      "screen": "Screen 1",
+      "start_time": "14:00",
+      "movie": "Melcow Pondicherry"
+    },
+    {
+      "theatre": "Smitha",
+      "screen": "Screen 1",
+      "start_time": "18:00",
+      "movie": "Bouma"
+    },
+    {
+      "theatre": "Smitha",
+      "screen": "Screen 1",
+      "start_time": "21:00",
+      "movie": "Nanakutty"
+    },
+    {
+      "theatre": "Trinity Movies",
+      "screen": "Screen1",
+      "start_time": "12:03",
+      "movie": "Chitukurinji"
+    }
+  ]
+}
