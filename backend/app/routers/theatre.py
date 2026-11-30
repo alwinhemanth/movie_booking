@@ -10,7 +10,7 @@ from ..database import get_db
 from ..models import Booking, BookingStatus, Movie, MovieStatus, Screen, Show, ShowStatus, ShowTime
 from ..schemas import ScreenIn, ShowIn, ShowRunningIn, ShowTimeIn
 from ..security import Principal, require_theatre
-from ..services import movie_out, show_out, shows_in_theatre_query, theatre_detail_out
+from ..services import clean_video_url, movie_out, show_out, shows_in_theatre_query, theatre_detail_out
 from ..uploads import save_image
 from ..venue import add_screen, add_show_time, get_theatre
 
@@ -61,9 +61,7 @@ def create_movie(
     p: Principal = Depends(require_theatre),
     db: Session = Depends(get_db),
 ):
-    video_url = video_url.strip()
-    if video_url and not video_url.startswith(("https://", "http://")):
-        raise HTTPException(422, "Trailer link must start with http:// or https://")
+    video_url = clean_video_url(video_url)
     movie = Movie(t_id=p.user_id, movie_name=movie_name.strip(), cast=cast.strip(),
                   description=description.strip(), release_date=release_date,
                   image=save_image(image, "images"), video_url=video_url, status=MovieStatus.ACTIVE)

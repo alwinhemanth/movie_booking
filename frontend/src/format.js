@@ -23,6 +23,12 @@ export function todayIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** The movie's trailer link, or a YouTube search for its trailer when none has been set. */
+export function trailerUrl(movie) {
+  return movie.video_url ||
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movie.movie_name} official trailer`)}`
+}
+
 export function shuffle(items) {
   const copy = [...items]
   for (let i = copy.length - 1; i > 0; i--) {
