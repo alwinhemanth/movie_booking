@@ -105,13 +105,16 @@ class VerifiedEmail(Base):
 
 
 class LoginCode(Base):
-    """A one-time login code that was emailed to an address (see app/login_codes.py). Only a
-    keyed hash of the code is kept. Times are seconds since 1970."""
+    """A one-time login code that was sent to an email address or a phone number (see
+    app/login_codes.py). Only a keyed hash of the code is kept; it is empty when the SMS
+    service makes and checks the code itself, and the row then only counts how often codes
+    are asked for. Times are seconds since 1970."""
 
     __tablename__ = "tbl_login_codes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    email: Mapped[str] = mapped_column(String(100), index=True)
+    # An email address, or a phone number starting with "+". The column keeps its first name.
+    recipient: Mapped[str] = mapped_column("email", String(100), index=True)
     code_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[int] = mapped_column(BigInteger)
     expires_at: Mapped[int] = mapped_column(BigInteger)

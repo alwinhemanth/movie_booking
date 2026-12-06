@@ -46,6 +46,18 @@ class EmailCodeVerifyIn(BaseModel):
     code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
 
 
+PhoneAsTyped = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+
+
+class PhoneCodeStartIn(BaseModel):
+    phone: PhoneAsTyped  # checked and tidied by phone_login.normalise
+
+
+class PhoneCodeVerifyIn(BaseModel):
+    phone: PhoneAsTyped
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
+
+
 class ContactIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     email: Email

@@ -16,32 +16,28 @@ in a URL. There is no implicit flow and no password grant, and the browser may b
 only to the exact addresses in OAUTH_REDIRECT_URIS.
 """
 import base64
-import http.client
-import json
 import logging
 import secrets
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 
 import jwt
 from fastapi import HTTPException
 
 from . import config
+from .remote import NoAnswer as _NoAnswer
+from .remote import is_safe_url as _is_safe_url
+from .remote import request_json as _request
 
 log = logging.getLogger(__name__)
 
 SCOPE = "openid email profile"
 ID_TOKEN_ALGORITHMS = ["RS256"]  # asymmetric only: never "none" or a shared-secret algorithm
-_TIMEOUT = 10  # seconds, for each request to the provider
-_MAX_BODY = 1_000_000  # bytes of an answer from the provider
 _CACHE_SECONDS = 3600  # how long the provider's metadata and signing keys are kept
 _RETRY_AFTER = 30  # after a failed metadata request, seconds before asking again
 _LEEWAY = 60  # seconds of clock difference to allow
 _MAX_TOKEN_AGE = 600  # seconds: an older ID token was not made for this sign-in
-_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 @dataclass(frozen=True)
@@ -123,52 +119,7 @@ def _unverified(p: Provider, detail: object) -> HTTPException:
 
 
 # ---- Talking to the provider -------------------------------------------------
-
-class _NoAnswer(Exception):
-    """The provider did not give an answer this module can use."""
-
-
-class _NoRedirects(urllib.request.HTTPRedirectHandler):
-    """The provider's endpoints answer directly, so a redirect is treated as an error."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-_opener = urllib.request.build_opener(_NoRedirects)
-
-
-def _is_safe_url(url: object) -> bool:
-    """https, or plain http on this machine only (a test provider)."""
-    if not isinstance(url, str):
-        return False
-    parts = urllib.parse.urlsplit(url)
-    return parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in _LOCAL_HOSTS)
-
-
-def _request(url: str, form: dict | None = None, headers: dict | None = None) -> tuple[int, dict]:
-    """GET `url`, or POST `form` to it, and return (status, JSON object)."""
-    data = urllib.parse.urlencode(form).encode("ascii") if form is not None else None
-    request = urllib.request.Request(url, data=data, headers={"Accept": "application/json", **(headers or {})})
-    try:
-        try:
-            with _opener.open(request, timeout=_TIMEOUT) as response:
-                status, raw = response.status, response.read(_MAX_BODY + 1)
-        except urllib.error.HTTPError as answer:  # 4xx and 5xx answers still carry a JSON body
-            with answer:
-                status, raw = answer.code, answer.read(_MAX_BODY + 1)
-    except (OSError, http.client.HTTPException) as exc:
-        raise _NoAnswer(f"{type(exc).__name__}: {exc}") from exc
-    if len(raw) > _MAX_BODY:
-        raise _NoAnswer(f"HTTP {status} with an answer over {_MAX_BODY} bytes")
-    try:
-        body = json.loads(raw)
-    except ValueError as exc:
-        raise _NoAnswer(f"HTTP {status} without JSON") from exc
-    if not isinstance(body, dict):
-        raise _NoAnswer(f"HTTP {status} with JSON that is not an object")
-    return status, body
-
+# The requests themselves are made by app/remote.py (https only, no redirects, JSON answers).
 
 _cache: dict[tuple, tuple[float, dict]] = {}
 _failed: dict[tuple, tuple[float, HTTPException]] = {}

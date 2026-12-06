@@ -16,15 +16,17 @@ function GoogleMark() {
 }
 
 /**
- * The other ways to sign in, under the login and register forms: "Login with email ID" (a
- * one-time code sent to the address, see pages/customer/CodeLogin.jsx) and
- * "Continue with Google". Each shows only when the site has it set up (see
- * backend/.env.example); with neither, this draws nothing. `next` is the page to open after
- * signing in, and `email` is what the person has already typed, to save them typing it again.
+ * The other ways to sign in, under the login and register forms: "Login with phone number"
+ * (an OTP by text) and "Login with email ID" (a code by email), both on
+ * pages/customer/CodeLogin.jsx, and "Continue with Google". Each shows only when the site has
+ * it set up (see backend/.env.example); with none, this draws nothing. `next` is the page to
+ * open after signing in, and `email` is what the person has already typed, to save them typing
+ * it again.
  */
 export default function SignInOptions({ next = '/', email = '' }) {
   const providers = useApi('/api/auth/providers')
   const codes = useApi('/api/auth/email-code')
+  const texts = useApi('/api/auth/phone-code')
   const [error, setError] = useState(null)
   const [leaving, setLeaving] = useState(false)
 
@@ -36,8 +38,9 @@ export default function SignInOptions({ next = '/', email = '' }) {
   }, [])
 
   const byCode = Boolean(codes.data?.enabled)
+  const byText = Boolean(texts.data?.enabled)
   const external = providers.data || []
-  if (!byCode && external.length === 0) return null
+  if (!byCode && !byText && external.length === 0) return null
 
   const start = async (provider) => {
     setError(null)
@@ -54,6 +57,11 @@ export default function SignInOptions({ next = '/', email = '' }) {
     <div className="oauth">
       <div className="oauth-divider">or</div>
       <Alert onClose={() => setError(null)}>{error}</Alert>
+      {byText && (
+        <Link to="/login/phone" state={{ from: next }} className="button button-ghost button-wide oauth-button">
+          <span aria-hidden="true">📱</span> Login with phone number
+        </Link>
+      )}
       {byCode && (
         <Link to="/login/code" state={{ from: next, email }} className="button button-ghost button-wide oauth-button">
           <span aria-hidden="true">✉️</span> Login with email ID

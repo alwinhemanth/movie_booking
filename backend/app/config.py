@@ -68,6 +68,17 @@ SITE_NAME = os.getenv("SITE_NAME", "Movie Booking").strip()  # how the emails na
 # Development only: write the emails to the backend log instead of sending them.
 EMAIL_CODES_IN_LOG = os.getenv("EMAIL_CODES_IN_LOG", "").strip().lower() in ("1", "true", "yes", "on")
 
+# Logging in with a phone number (app/phone_login.py). The OTP is texted and checked by
+# Twilio's Verify service, which is switched on by setting all three values: the account's SID
+# and auth token, and the SID of a Verify service made in the Twilio console.
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_VERIFY_SERVICE_SID = os.getenv("TWILIO_VERIFY_SERVICE_SID", "").strip()
+TWILIO_VERIFY_URL = os.getenv("TWILIO_VERIFY_URL", "https://verify.twilio.com/v2").strip()
+# Development only: the site makes the OTP itself and writes it to the backend log instead of
+# texting it.
+SMS_CODES_IN_LOG = os.getenv("SMS_CODES_IN_LOG", "").strip().lower() in ("1", "true", "yes", "on")
+
 
 def now() -> datetime:
     return datetime.now(TIMEZONE)
