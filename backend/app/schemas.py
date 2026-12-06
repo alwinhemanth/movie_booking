@@ -37,6 +37,15 @@ class OAuthLoginIn(BaseModel):
     nonce: str = Field(min_length=16, max_length=255)
 
 
+class EmailCodeStartIn(BaseModel):
+    email: Email
+
+
+class EmailCodeVerifyIn(BaseModel):
+    email: Email
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
+
+
 class ContactIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     email: Email

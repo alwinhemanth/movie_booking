@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../api.js'
 import { useAuth } from '../../auth.jsx'
 import { Alert, Field } from '../../components/common.jsx'
-import OAuthButtons from '../../components/OAuthButtons.jsx'
+import SignInOptions from '../../components/SignInOptions.jsx'
 
 const EMPTY = { name: '', age: '', gender: '', phone: '', email: '', password: '', confirm: '' }
 
@@ -75,7 +75,7 @@ export default function Register() {
         </Field>
         <button className="button button-wide" disabled={busy}>{busy ? 'Creating account…' : 'Register'}</button>
       </form>
-      <OAuthButtons next={location.state?.from || '/'} />
+      <SignInOptions next={location.state?.from || '/'} email={form.email} />
       <p className="small">Already registered? <Link to="/login" state={location.state}>Login</Link></p>
     </div>
   )

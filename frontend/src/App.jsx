@@ -5,6 +5,7 @@ import SiteLayout from './components/SiteLayout.jsx'
 import PanelLogin from './pages/PanelLogin.jsx'
 
 import Booking from './pages/customer/Booking.jsx'
+import CodeLogin from './pages/customer/CodeLogin.jsx'
 import Contact from './pages/customer/Contact.jsx'
 import Home from './pages/customer/Home.jsx'
 import Login from './pages/customer/Login.jsx'
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="movies/:movieId" element={<MovieDetail />} />
         <Route path="login" element={<Login />} />
         <Route path="login/callback" element={<OAuthCallback />} />
+        <Route path="login/code" element={<CodeLogin />} />
         <Route path="register" element={<Register />} />
         <Route path="contact" element={<Contact />} />
         <Route path="book/:showId" element={customer(<Booking />)} />

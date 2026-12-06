@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
+import { Alert } from './common.jsx'
 
 export default function SiteLayout() {
   const { sessions, signOut } = useAuth()
@@ -8,8 +9,15 @@ export default function SiteLayout() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') || '')
+  // Something a page wants said on the page it sends the customer to (navigate(..., { state:
+  // { notice } })). It stays until it is closed.
+  const location = useLocation()
+  const [notice, setNotice] = useState(null)
 
   useEffect(() => setQuery(params.get('q') || ''), [params])
+  useEffect(() => {
+    if (location.state?.notice) setNotice(location.state.notice)
+  }, [location.state])
 
   const search = (e) => {
     e.preventDefault()
@@ -60,6 +68,7 @@ export default function SiteLayout() {
         </div>
       </header>
       <main className="wrap site-main">
+        <Alert kind="info" onClose={() => setNotice(null)}>{notice}</Alert>
         <Outlet />
       </main>
       <footer className="site-footer">
