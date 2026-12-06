@@ -42,7 +42,13 @@ export default function ScreensManager({ screens, onAddScreen, onAddShowTime }) 
   const [screenForm, setScreenForm] = useState(EMPTY_SCREEN)
   const [timeForms, setTimeForms] = useState({})
   const [error, setError] = useState(null)
-  const preview = useMemo(() => previewLayout(screenForm.sections), [screenForm.sections])
+  const [openLayouts, setOpenLayouts] = useState(() => new Set())  // screens whose seat layout is shown
+  const toggleLayout = (id) => setOpenLayouts((open) => {
+    const next = new Set(open)
+    if (!next.delete(id)) next.add(id)
+    return next
+  })
+  const preview =useMemo(() => previewLayout(screenForm.sections), [screenForm.sections])
   const previewSeats = preview?.reduce((n, s) => n + s.rows.reduce((m, r) => m + r.seats.length, 0), 0) ?? 0
 
   const run = async (action) => {
@@ -113,6 +119,15 @@ export default function ScreensManager({ screens, onAddScreen, onAddShowTime }) 
                 <span key={t.st_id} className="chip">{formatTime(t.start_time)} · {t.name}</span>
               ))}
           </div>
+          <button type="button" className="button button-small button-ghost"
+            aria-expanded={openLayouts.has(s.screen_id)} onClick={() => toggleLayout(s.screen_id)}>
+            {openLayouts.has(s.screen_id) ? 'Hide seat layout' : 'View seat layout'}
+          </button>
+          {openLayouts.has(s.screen_id) && (
+            <div className="layout-preview" style={{ marginBottom: 14 }}>
+              <SeatMap sections={s.layout} selected={new Map()} readOnly />
+            </div>
+          )}
           <form className="inline-form" onSubmit={(e) => addTime(e, s.screen_id)}>
             <input placeholder="Show name (e.g. Matinee)" required maxLength={40}
               value={timeForm(s.screen_id).name} onChange={setTime(s.screen_id, 'name')} />
