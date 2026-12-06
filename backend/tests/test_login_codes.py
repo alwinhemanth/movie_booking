@@ -44,8 +44,17 @@ def clock(monkeypatch):
     return c
 
 
+def text_of(message) -> str:
+    """The plain-text version of an email."""
+    return message.get_body(("plain",)).get_content()
+
+
+def html_of(message) -> str:
+    return message.get_body(("html",)).get_content()
+
+
 def code_in(message) -> str:
-    [code] = re.findall(r"\b\d{6}\b", message.get_content())
+    [code] = re.findall(r"\b\d{6}\b", text_of(message))
     return code
 
 
@@ -88,7 +97,7 @@ def test_a_code_logs_a_new_person_in_and_makes_their_account(client, outbox, clo
     assert message["To"] == EMAIL
     assert message["From"] == "Movie Booking <tickets@example.com>"
     assert message["Subject"] == f"{code} is your Movie Booking login code"
-    assert "expires in 10 minutes" in message.get_content()
+    assert "expires in 10 minutes" in text_of(message)
 
     r = enter(client, code)
     assert r.status_code == 200, r.text
@@ -334,6 +343,45 @@ def test_a_second_google_account_with_the_same_address_is_refused(client, idp): 
     assert len(rows(OAuthIdentity)) == 1
 
 
+# ---- What the email looks like -------------------------------------------------
+
+def test_the_code_email_comes_as_plain_text_and_as_html(client, outbox, clock):
+    ask(client)
+    [message] = outbox
+    code = code_in(message)
+    assert message.get_content_type() == "multipart/alternative"
+    # Plain text first, HTML last: an email program shows the last version it can.
+    assert [part.get_content_type() for part in message.iter_parts()] == ["text/plain", "text/html"]
+
+    page = html_of(message)
+    for said_in_both in (code, "Movie Booking", "once", "ignore this email", "Nobody from Movie Booking will ask you for it"):
+        assert said_in_both in text_of(message) and said_in_both in page, said_in_both
+    assert "expires in 10 minutes" in text_of(message)
+    assert "expires in <strong>10&nbsp;minutes</strong>" in page
+    assert f">{code}</td>" in page  # the code is real text in one piece, so it can be copied
+
+
+def test_the_html_email_loads_nothing_and_runs_nothing(client, outbox, clock):
+    """No images, links, scripts or forms: nothing for an email program to block, nothing that
+    tells anyone the email was opened, and nowhere a link could lead."""
+    ask(client)
+    page = html_of(outbox[-1]).lower()
+    for forbidden in ("http://", "https://", "<img", "<a ", "<script", "<form", "<iframe", "<link", "url(", "@import", " src="):
+        assert forbidden not in page, forbidden
+    assert page.count("<style") == 1  # only the dark colour scheme
+    assert 'role="presentation"' in page and '<html lang="en">' in page
+
+
+def test_the_site_name_cannot_break_the_email(client, outbox, clock, monkeypatch):
+    monkeypatch.setattr(config, "SITE_NAME", 'Movies <b>& "Co"')
+    ask(client)
+    [message] = outbox
+    assert message["Subject"].endswith('is your Movies <b>& "Co" login code')
+    page = html_of(message)
+    assert "Movies &lt;b&gt;&amp; &quot;Co&quot;" in page
+    assert "<b>" not in page and 'Movies <b>& "Co"' in text_of(message)
+
+
 # ---- Sending the email -------------------------------------------------------
 
 class FakeMailServer(threading.Thread):
@@ -384,7 +432,8 @@ def test_an_email_goes_out_over_smtp_after_logging_in(monkeypatch):
     monkeypatch.setattr(config, "SMTP_HOST", "127.0.0.1")
     monkeypatch.setattr(config, "SMTP_PORT", server.port)
 
-    mailer.send("asha@example.com", "123456 is your Movie Booking login code", "Your login code is 123456\n")
+    mailer.send("asha@example.com", "123456 is your Movie Booking login code", "Your login code is 123456\n",
+                "<p>Your login code is <b>123456</b></p>")
     server.join(timeout=10)
 
     login = next(c for c in server.commands if c.startswith("AUTH PLAIN "))
@@ -393,7 +442,8 @@ def test_an_email_goes_out_over_smtp_after_logging_in(monkeypatch):
     assert "mail from:<tickets@example.com>" in said and "rcpt to:<asha@example.com>" in said
     assert server.commands.index(login) < said.index("mail from:<tickets@example.com>")  # logs in first
     assert b"Subject: 123456 is your Movie Booking login code" in server.email
-    assert b"Your login code is 123456" in server.email
+    assert b"Your login code is 123456" in server.email  # the plain-text version
+    assert b"multipart/alternative" in server.email and b"<b>123456</b>" in server.email  # and the HTML one
 
 
 def test_the_mail_password_is_never_sent_unencrypted_to_another_machine(monkeypatch):

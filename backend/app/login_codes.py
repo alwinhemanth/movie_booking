@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from . import config, mailer
+from . import config, emails, mailer
 from .models import LoginCode
 
 log = logging.getLogger(__name__)
@@ -71,13 +71,7 @@ def start(db: Session, email: str) -> None:
     db.add(row)
     db.commit()  # before the email goes out, so a second request already sees this one
     try:
-        mailer.send(
-            email,
-            f"{code} is your {config.SITE_NAME} login code",
-            f"Your login code for {config.SITE_NAME} is:\n\n    {code}\n\n"
-            f"It works once and expires in {CODE_MINUTES} minutes.\n\n"
-            "If you did not ask for this code, you can ignore this email. Nobody can log in without the code.\n",
-        )
+        mailer.send(email, *emails.login_code(code, CODE_MINUTES))
     except mailer.MailError as exc:
         db.delete(row)  # so the person can try again at once
         db.commit()
