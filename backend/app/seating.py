@@ -6,8 +6,9 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import BookingSeat, Screen, Seat
-from .schemas import SectionIn
+from .config import today
+from .models import REMOVED_SEAT, BookingSeat, Screen, Seat
+from .schemas import LayoutIn, ScreenIn, SectionIn
 
 ROW_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 MAX_SEATS_PER_BOOKING = 10
@@ -41,9 +42,65 @@ def build_seats(screen_id: int, sections: list[SectionIn]) -> list[Seat]:
     return seats
 
 
+def seats_from_layout(screen_id: int, layout: LayoutIn) -> list[Seat]:
+    """Seats for a screen drawn seat by seat. All of them go in one block (section_order 0), so
+    their columns are positions across the whole hall."""
+    return [
+        Seat(screen_id=screen_id, section=layout.categories[seat.category].name, section_order=0,
+             price=layout.categories[seat.category].price, row_label=row.label, row_index=row.index,
+             number=seat.number, col=seat.col)
+        for row in layout.rows for seat in row.seats
+    ]
+
+
+def seats_for(screen_id: int, data: ScreenIn) -> list[Seat]:
+    if data.layout is not None:
+        return seats_from_layout(screen_id, data.layout)
+    return build_seats(screen_id, data.sections)
+
+
 def apply_layout(screen: Screen, seats: list[Seat]) -> None:
     screen.seats = len(seats)
     screen.charge = min(s.price for s in seats)
+
+
+def replace_layout(db: Session, screen: Screen, new_seats: list[Seat]) -> None:
+    """Change a saved screen's seats to `new_seats`. A seat is the same seat when its label
+    (row and number) is the same, so bookings stay with the label printed on the ticket.
+
+    - Seats in both layouts are moved and repriced in place. Existing bookings keep their price.
+    - A seat that is no longer there cannot go while it has a booking for today or later.
+      Otherwise it is deleted, or kept as a removed seat if old bookings point at it.
+    - New labels become new seats; a label that was removed earlier comes back as the same seat."""
+    current = {(s.row_label, s.number): s
+               for s in db.scalars(select(Seat).where(Seat.screen_id == screen.screen_id))}
+    wanted = {(s.row_label, s.number): s for s in new_seats}
+
+    leaving = [s for key, s in current.items() if key not in wanted and s.section_order != REMOVED_SEAT]
+    if leaving:
+        ids = [s.seat_id for s in leaving]
+        booked = set(db.scalars(select(BookingSeat.seat_id).where(
+            BookingSeat.seat_id.in_(ids), BookingSeat.active == 1, BookingSeat.ticket_date >= today())))
+        if booked:
+            labels = sorted((s.label for s in leaving if s.seat_id in booked), key=lambda x: (len(x), x))
+            shown = ", ".join(labels[:12]) + (f" and {len(labels) - 12} more" if len(labels) > 12 else "")
+            raise HTTPException(409, "These seats have upcoming bookings, so they can't be removed or "
+                                     f"relabelled: {shown}")
+        in_old_bookings = set(db.scalars(select(BookingSeat.seat_id).where(BookingSeat.seat_id.in_(ids))))
+        for seat in leaving:
+            if seat.seat_id in in_old_bookings:
+                seat.section_order = REMOVED_SEAT
+            else:
+                db.delete(seat)
+
+    for key, new in wanted.items():
+        old = current.get(key)
+        if old is None:
+            db.add(new)
+        else:
+            old.section, old.section_order, old.price = new.section, new.section_order, new.price
+            old.row_index, old.col = new.row_index, new.col
+    apply_layout(screen, new_seats)
 
 
 def default_seats(screen: Screen) -> list[Seat]:
@@ -97,24 +154,33 @@ def taken_seat_ids(db: Session, show_id: int, on: date) -> set[int]:
 
 
 def seat_map(screen: Screen, taken: set[int]) -> list[dict]:
-    """Sections (back to front) -> rows -> seats, with a sold flag per seat."""
-    sections: dict[int, dict] = {}
+    """Blocks (back to front) -> rows -> seats, with a sold flag per seat.
+
+    Each seat's `category` is the `key` of one of its block's `categories` (name and price);
+    keys are the same across the blocks of one map. A row's `index` is its position from the
+    back of the hall: a jump of more than one between rows is a walkway. A block's own `name`
+    and `price` are those of its first seat."""
+    keys: dict[tuple[str, int], int] = {}
+    blocks: dict[int, dict] = {}
     for seat in screen.seat_layout:
-        section = sections.setdefault(seat.section_order, {"name": seat.section, "price": seat.price, "rows": []})
-        if not section["rows"] or section["rows"][-1]["label"] != seat.row_label:
-            section["rows"].append({"label": seat.row_label, "seats": []})
-        section["rows"][-1]["seats"].append(
-            {"seat_id": seat.seat_id, "number": seat.number, "col": seat.col, "sold": seat.seat_id in taken}
-        )
-    return [sections[k] for k in sorted(sections)]
+        key = keys.setdefault((seat.section, seat.price), len(keys))
+        block = blocks.setdefault(seat.section_order,
+                                  {"name": seat.section, "price": seat.price, "categories": {}, "rows": []})
+        block["categories"].setdefault(key, {"key": key, "name": seat.section, "price": seat.price})
+        if not block["rows"] or block["rows"][-1]["label"] != seat.row_label:
+            block["rows"].append({"label": seat.row_label, "index": seat.row_index, "seats": []})
+        block["rows"][-1]["seats"].append({"seat_id": seat.seat_id, "number": seat.number, "col": seat.col,
+                                           "category": key, "sold": seat.seat_id in taken})
+    return [{**blocks[k], "categories": list(blocks[k]["categories"].values())} for k in sorted(blocks)]
 
 
 def layout_summary(screen: Screen) -> list[dict]:
-    """Per section: name, price, number of rows and seats (for the admin and theatre screens list)."""
-    summary: dict[int, dict] = {}
-    for seat in screen.seat_layout:
-        entry = summary.setdefault(seat.section_order,
+    """Per price category: name, price, number of rows and seats (for the admin and theatre
+    screens list), from the back of the hall to the front."""
+    summary: dict[tuple[str, int], dict] = {}
+    for seat in sorted(screen.seat_layout, key=lambda s: (s.section_order, s.row_index, s.col)):
+        entry = summary.setdefault((seat.section, seat.price),
                                    {"name": seat.section, "price": seat.price, "rows": set(), "seats": 0})
         entry["rows"].add(seat.row_label)
         entry["seats"] += 1
-    return [{**e, "rows": len(e["rows"])} for _, e in sorted(summary.items())]
+    return [{**e, "rows": len(e["rows"])} for e in summary.values()]

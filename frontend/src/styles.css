@@ -205,20 +205,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #f3a5b2; border-c
   padding: 20px 16px 28px; overflow-x: auto;
 }
 .seat-section { margin-bottom: 22px; }
-.seat-section-title {
-  text-align: center; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 8px; margin: 0 auto 12px; max-width: 760px;
+/* Heading above a run of rows: the price categories of the seats below it. */
+.seat-run-title {
+  align-self: end; display: flex; justify-content: center; gap: 18px; white-space: nowrap; margin: 0;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 5px;
 }
+.category-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .seat-grid { display: grid; gap: 6px; justify-content: center; grid-auto-rows: var(--seat); }
 .row-label { display: grid; place-items: center; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+/* --seat-color is set per seat where price categories are colour-coded. */
 .seat {
   width: var(--seat); height: var(--seat); display: grid; place-items: center; padding: 0;
-  border: 1px solid #2e9d5b; border-radius: 6px 6px 4px 4px; background: #fff; color: #2e9d5b;
+  border: 1px solid var(--seat-color, #2e9d5b); border-radius: 6px 6px 4px 4px; background: #fff; color: var(--seat-color, #2e9d5b);
   font-family: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; cursor: pointer; transition: background 0.1s, transform 0.1s;
 }
 button.seat:hover:not(:disabled) { background: #eef8f1; transform: translateY(-1px); }
 .seat:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.seat-selected, button.seat-selected:hover:not(:disabled) { background: #2e9d5b; color: #fff; }
+.seat-selected, button.seat-selected:hover:not(:disabled) { background: var(--seat-color, #2e9d5b); color: #fff; }
 .seat-sold { background: #e6e6ea; border-color: #e6e6ea; color: #b3b3bb; cursor: not-allowed; }
 button.seat:disabled:not(.seat-sold) { opacity: 0.45; cursor: not-allowed; }
 .screen-marker { text-align: center; margin-top: 18px; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -238,10 +242,31 @@ button.seat:disabled:not(.seat-sold) { opacity: 0.45; cursor: not-allowed; }
 .pay-bar:not(.visible) { opacity: 0.7; }
 .ticket-seat-labels { font-size: 1.3rem; line-height: 1.3; margin-bottom: 10px; word-break: break-word; }
 
-.section-editor { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 4px; margin: 0 0 12px; }
-.section-editor legend { font-weight: 600; font-size: 0.85rem; padding: 0 6px; }
-.section-editor .row { margin-bottom: 10px; }
-.layout-preview { margin-top: 18px; }
+/* ---- Seat layout designer ---- */
+.designer h5 { margin: 18px 0 8px; font-size: 0.95rem; }
+.designer-category { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; }
+.designer-category.active { border-color: var(--line); background: var(--bg); }
+.designer-category input:not([type="radio"]) { width: auto; flex: 1 1 140px; min-width: 0; padding: 6px 8px; }
+.designer-category input[type="number"] { flex: 0 1 120px; }
+.designer-pick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.designer-pick input { width: auto; margin: 0; }
+.designer-pick .category-swatch { width: 16px; height: 16px; margin: 0; }
+.designer-tools { align-items: flex-end; }
+.designer-tools > .field { flex: 0 0 auto; }
+.designer-tools input { width: 90px; }
+.designer-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 14px 20px; background: var(--surface); margin-bottom: 12px; }
+.designer-grid { display: grid; gap: 3px; justify-content: center; grid-auto-rows: 22px; width: max-content; margin: 0 auto; touch-action: none; user-select: none; }
+.designer-row { display: contents; }
+.designer-label { width: 30px; height: 22px; padding: 0; text-align: center; font-size: 0.7rem; font-weight: 600; border-radius: 4px; color: var(--muted); }
+.designer-cell {
+  width: 22px; height: 22px; padding: 0; border: 1px dashed #d3d3db; border-radius: 4px; background: #fafafc;
+  font-family: inherit; font-size: 0.6rem; font-weight: 600; line-height: 1; color: #fff; cursor: crosshair;
+}
+.designer-cell:hover { border-color: var(--muted); }
+.designer-cell.filled { border: 1px solid var(--seat-color); background: var(--seat-color); }
+.designer-cell:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.screen-card > .row { margin-bottom: 10px; }
+.layout-preview { margin: 4px 0 14px; }
 .layout-preview .seatmap { --seat: 22px; --row-label: 22px; }
 .layout-preview .seat { cursor: default; font-size: 0.6rem; }
 .chip-price { background: #fdf0f2; color: var(--brand-dark); }

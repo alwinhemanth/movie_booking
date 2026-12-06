@@ -94,12 +94,20 @@ Customers pick **specific seats** on a seat map. The map shows price sections, a
 seats and the screen position, and lets customers switch show times and dates. They can book
 up to 10 seats at a time, and the price is the sum of the chosen seats.
 
-- **Screen layouts.** In *Screens & times* (admin or theatre), a screen is made of **sections**
-  listed from the back of the hall to the front. Each section has a name, a price, a number of
-  rows, seats per row, and the seat numbers that are followed by an aisle. For example: Recliner
-  ₹700, 1 row × 14, aisles after 2, 4, 7, 10, 12; then Premium ₹280, 7 rows × 20, aisles
-  after 3, 14. The front row is labelled A. The form shows a live preview of the layout.
-  A layout can't be changed after the screen is saved.
+- **Screen layouts.** In *Screens & times* (admin or theatre), a screen is drawn in the **layout
+  designer**: name the price categories (for example Recliner ₹700 and Premium ₹280), pick one,
+  then click or drag on a grid to place its seats. Empty cells are aisles and gaps, and an empty
+  row is a walkway, so a hall can have any shape, and seats in one row can have different prices.
+  Rows are lettered from the screen (the front row is A) unless a row is given its own label;
+  seats are numbered from the left.
+- **Editing a saved screen.** *View seat layout* shows a screen's seats and *Edit layout* opens
+  it in the designer. A seat is the same seat while its label (row and number) stays the same:
+  it can be moved or repriced, and existing bookings keep the price they paid. A seat with a
+  booking for today or later can't be removed or relabelled. A removed seat that old bookings
+  point at is kept in the database but is never shown or sold again.
+- **The API also accepts sections** (`sections` in place of `layout`): regular blocks of rows,
+  listed from the back of the hall to the front, each with a name, a price, a number of rows,
+  seats per row, and the seat numbers that are followed by an aisle.
 - **Screens from the PHP data** only had a seat count and one price. On startup and on import,
   each one gets a single "Standard" section with the same capacity and price.
 - **No double selling.** A seat is held per show and date by a row in `tbl_booking_seats`, and
