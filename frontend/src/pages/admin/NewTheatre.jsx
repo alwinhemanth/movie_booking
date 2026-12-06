@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api.js'
 import { Alert, Field } from '../../components/common.jsx'
+import { PLACES_BY_STATE, STATES } from '../../data/indiaPlaces.js'
 
+const OTHER = '__other__'
 const EMPTY = { name: '', address: '', place: '', state: '', pin: '', username: '', password: '' }
 
 export default function NewTheatre() {
@@ -10,6 +12,17 @@ export default function NewTheatre() {
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState(null)
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  // What the place dropdown shows: a listed place, OTHER (the name is typed), or nothing yet.
+  const [placeChoice, setPlaceChoice] = useState('')
+
+  const chooseState = (e) => {  // the places belong to the state, so a new state clears the place
+    setForm((f) => ({ ...f, state: e.target.value, place: '' }))
+    setPlaceChoice('')
+  }
+  const choosePlace = (e) => {
+    setPlaceChoice(e.target.value)
+    setForm((f) => ({ ...f, place: e.target.value === OTHER ? '' : e.target.value }))
+  }
 
   useEffect(() => {
     api('/api/admin/theatres/credentials', { portal: 'admin' })
@@ -37,9 +50,24 @@ export default function NewTheatre() {
       <form className="card form-narrow" onSubmit={submit}>
         <Field label="Theatre name"><input required maxLength={100} value={form.name} onChange={set('name')} /></Field>
         <Field label="Address"><input required maxLength={100} value={form.address} onChange={set('address')} /></Field>
-        <div className="row">
-          <Field label="Place"><input required maxLength={100} value={form.place} onChange={set('place')} /></Field>
-          <Field label="State"><input required maxLength={50} value={form.state} onChange={set('state')} /></Field>
+        <div className="row row-top">
+          <Field label="State">
+            <select required value={form.state} onChange={chooseState}>
+              <option value="">Select a state</option>
+              {STATES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </Field>
+          <Field label="City">
+            <select required value={placeChoice} onChange={choosePlace} disabled={!form.state}>
+              <option value="">{form.state ? 'Select a city' : 'Choose a state first'}</option>
+              {(PLACES_BY_STATE[form.state] || []).map((p) => <option key={p}>{p}</option>)}
+              <option value={OTHER}>Other (type the name)</option>
+            </select>
+            {placeChoice === OTHER && (
+              <input required autoFocus maxLength={100} placeholder="City name" aria-label="City name"
+                value={form.place} onChange={set('place')} />
+            )}
+          </Field>
           <Field label="PIN code">
             <input required inputMode="numeric" pattern="[0-9]{6}" title="6 digit PIN code"
               value={form.pin} onChange={set('pin')} />
