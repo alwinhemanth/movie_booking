@@ -52,7 +52,8 @@ export async function api(path, { portal, method = 'GET', body, form } = {}) {
   const res = await fetch(path, { method, headers, body: payload })
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    if (res.status === 401 && token) {
+    // Also when no token was saved: the page thinks it is logged in but is not, so send it to login.
+    if (res.status === 401 && portal) {
       window.dispatchEvent(new CustomEvent('session-expired', { detail: portal }))
     }
     throw new ApiError(res.status, errorMessage(data) || `Request failed (${res.status})`)
