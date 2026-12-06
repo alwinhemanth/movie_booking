@@ -191,8 +191,8 @@ issuer address and `OAUTH_PROVIDER_NAME` to the name for the button.
 
 ## Log in with a code by email
 
-Customers can log in without a password: the login and register pages offer **Email me a login
-code**. They enter their email address, the site emails them a 6-digit code, and entering the
+Customers can log in without a password: the login and register pages offer **Login with email
+ID**. They enter their email address, the site emails them a 6-digit code, and entering the
 code logs them in. The first login for an address makes its account, so it is also a way to
 sign up. The option appears once the site has an email account to send from.
 
@@ -263,7 +263,7 @@ http://localhost:8000.
 | `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | empty         | Switch on "Continue with Google" (see above). Both are needed. |
 | `OAUTH_REDIRECT_URIS` | `http://localhost:5173/login/callback`, `http://localhost:8000/login/callback` | Comma-separated. The site's `/login/callback` page at every address the site is opened at |
 | `OAUTH_ISSUER`, `OAUTH_PROVIDER_NAME` | `https://accounts.google.com`, `Google` | For an OpenID Connect provider other than Google |
-| `SMTP_USERNAME`, `SMTP_PASSWORD` | empty                 | Switch on "Email me a login code": the email account the codes are sent from. Both are needed |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | empty                 | Switch on "Login with email ID": the email account the login codes are sent from. Both are needed |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `smtp.gmail.com`, `587`, `starttls` | The mail server. Use `SMTP_SECURITY=ssl` with port 465 |
 | `SMTP_FROM`, `SITE_NAME` | the username, `Movie Booking`  | The address and the name the emails come from |
 | `EMAIL_CODES_IN_LOG`  | off                              | Development only: `1` writes the emails to the backend log instead of sending them |

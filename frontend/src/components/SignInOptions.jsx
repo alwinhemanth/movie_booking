@@ -16,7 +16,8 @@ function GoogleMark() {
 }
 
 /**
- * The other ways to sign in, under the login and register forms: "Email me a login code" and
+ * The other ways to sign in, under the login and register forms: "Login with email ID" (a
+ * one-time code sent to the address, see pages/customer/CodeLogin.jsx) and
  * "Continue with Google". Each shows only when the site has it set up (see
  * backend/.env.example); with neither, this draws nothing. `next` is the page to open after
  * signing in, and `email` is what the person has already typed, to save them typing it again.
@@ -55,7 +56,7 @@ export default function SignInOptions({ next = '/', email = '' }) {
       <Alert onClose={() => setError(null)}>{error}</Alert>
       {byCode && (
         <Link to="/login/code" state={{ from: next, email }} className="button button-ghost button-wide oauth-button">
-          <span aria-hidden="true">✉️</span> Email me a login code
+          <span aria-hidden="true">✉️</span> Login with email ID
         </Link>
       )}
       {external.map((provider) => (

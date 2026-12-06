@@ -70,7 +70,7 @@ export default function CodeLogin() {
 
   return (
     <div className="auth-box card">
-      <h3>Log in with a code</h3>
+      <h3>Login with email ID</h3>
       <Loader state={info}>
         {(codes) => !codes.enabled ? (
           <p className="muted">Login codes by email are not set up on this site.</p>
