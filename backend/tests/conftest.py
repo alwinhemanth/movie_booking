@@ -7,6 +7,13 @@ os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["MEDIA_DIR"] = str(_tmp / "media")
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-at-least-32-bytes"
 os.environ["FRONTEND_DIST"] = str(_tmp / "no-frontend")
+os.environ["ENV_FILE"] = ""  # never read a developer's backend/.env
+# External sign-in points at a provider that does not exist; test_oauth.py wires in a fake one.
+os.environ["OAUTH_ISSUER"] = "http://localhost:9100"
+os.environ["OAUTH_PROVIDER_NAME"] = "Google"
+os.environ["OAUTH_CLIENT_ID"] = "test-client-id"
+os.environ["OAUTH_CLIENT_SECRET"] = "test-client-secret"
+os.environ["OAUTH_REDIRECT_URIS"] = "http://localhost:5173/login/callback"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

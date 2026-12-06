@@ -73,6 +73,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #f3a5b2; border-c
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
 .form-narrow { max-width: 640px; }
 .auth-box { max-width: 440px; margin: 24px auto; }
+/* "or  Continue with Google" under the login and register forms */
+.oauth-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; color: var(--muted); font-size: 0.85rem; }
+.oauth-divider::before, .oauth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.oauth-button { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.oauth-button svg { width: 18px; height: 18px; flex-shrink: 0; }
 
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
 .table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }

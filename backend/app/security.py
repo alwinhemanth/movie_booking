@@ -16,6 +16,11 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
 
 
+# Stored as the password of an account that signs in through an external provider (see
+# app/oauth.py). It is not a bcrypt hash, so no password matches it.
+NO_PASSWORD = "!"
+
+
 def verify_password(password: str, hashed: str) -> bool:
     try:
         return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("ascii"))

@@ -26,6 +26,17 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=7, max_length=72)
 
 
+class OAuthLoginIn(BaseModel):
+    """What the /login/callback page sends to finish signing in with an external provider:
+    the one-time code from the provider and the values this browser tab made before it left."""
+
+    code: str = Field(min_length=1, max_length=4096)
+    # The PKCE code verifier (RFC 7636): 43 to 128 characters from A-Z a-z 0-9 - . _ ~
+    code_verifier: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._~-]{43,128}$")]
+    redirect_uri: str = Field(min_length=1, max_length=300)
+    nonce: str = Field(min_length=16, max_length=255)
+
+
 class ContactIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     email: Email
