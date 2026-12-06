@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApi } from '../api.js'
 import { startSignIn } from '../oauth.js'
 import { Alert } from './common.jsx'
@@ -15,12 +16,14 @@ function GoogleMark() {
 }
 
 /**
- * "Continue with Google" under the login and register forms. Draws nothing unless the site has
- * an external sign-in provider set up (see backend/.env.example). `next` is the page to open
- * after signing in.
+ * The other ways to sign in, under the login and register forms: "Email me a login code" and
+ * "Continue with Google". Each shows only when the site has it set up (see
+ * backend/.env.example); with neither, this draws nothing. `next` is the page to open after
+ * signing in, and `email` is what the person has already typed, to save them typing it again.
  */
-export default function OAuthButtons({ next = '/' }) {
+export default function SignInOptions({ next = '/', email = '' }) {
   const providers = useApi('/api/auth/providers')
+  const codes = useApi('/api/auth/email-code')
   const [error, setError] = useState(null)
   const [leaving, setLeaving] = useState(false)
 
@@ -31,7 +34,9 @@ export default function OAuthButtons({ next = '/' }) {
     return () => window.removeEventListener('pageshow', onShow)
   }, [])
 
-  if (!providers.data?.length) return null
+  const byCode = Boolean(codes.data?.enabled)
+  const external = providers.data || []
+  if (!byCode && external.length === 0) return null
 
   const start = async (provider) => {
     setError(null)
@@ -48,7 +53,12 @@ export default function OAuthButtons({ next = '/' }) {
     <div className="oauth">
       <div className="oauth-divider">or</div>
       <Alert onClose={() => setError(null)}>{error}</Alert>
-      {providers.data.map((provider) => (
+      {byCode && (
+        <Link to="/login/code" state={{ from: next, email }} className="button button-ghost button-wide oauth-button">
+          <span aria-hidden="true">✉️</span> Email me a login code
+        </Link>
+      )}
+      {external.map((provider) => (
         <button key={provider.issuer} type="button" className="button button-ghost button-wide oauth-button"
           disabled={leaving} onClick={() => start(provider)}>
           {provider.issuer === 'https://accounts.google.com' && <GoogleMark />}

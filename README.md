@@ -21,6 +21,8 @@ booking/
 │   │   ├── venue.py        screens and show times (shared by admin and theatre)
 │   │   ├── security.py     bcrypt passwords, JWT tokens, role checks
 │   │   ├── oauth.py        sign in with Google (OAuth 2.1 with PKCE)
+│   │   ├── login_codes.py  log in with a code sent by email
+│   │   ├── mailer.py       sending email over SMTP
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
 │   │   ├── import_php_dump.py   imports legacy/db_movie.sql
@@ -175,9 +177,10 @@ What OAuth 2.1 asks for, and where it is done:
   and a theatre's ticket list shows no phone number for these customers.
 - A person is recognised by Google's ID for them, not by their email, so a changed email is
   still the same account.
-- If the email already belongs to an account with a password, the Google sign-in is refused and
-  the person is told to log in with the password. The site does not verify emails when someone
-  registers, so a matching email does not prove who owns that account.
+- If the email already belongs to an account, Google sign-in joins it only when the address is
+  already proven to be its owner's (see "Accounts and proven addresses" below). For an account
+  that was registered with a password and never proven, the sign-in is refused: the site does
+  not verify emails when someone registers, so a matching email does not show who owns it.
 - An account made with Google has no password, and its email cannot be registered with a
   password later.
 
@@ -185,6 +188,53 @@ What OAuth 2.1 asks for, and where it is done:
 
 Any OpenID Connect provider that offers PKCE works in place of Google: set `OAUTH_ISSUER` to its
 issuer address and `OAUTH_PROVIDER_NAME` to the name for the button.
+
+## Log in with a code by email
+
+Customers can log in without a password: the login and register pages offer **Email me a login
+code**. They enter their email address, the site emails them a 6-digit code, and entering the
+code logs them in. The first login for an address makes its account, so it is also a way to
+sign up. The option appears once the site has an email account to send from.
+
+### Set it up
+
+The site sends the codes from an ordinary email account over SMTP. With Gmail:
+
+1. Turn on 2-Step Verification for the Google account, then create an **app password** at
+   https://myaccount.google.com/apppasswords.
+2. In `backend/.env`, set `SMTP_USERNAME` to the Gmail address and `SMTP_PASSWORD` to the app
+   password (not the account's own password).
+3. Restart the backend.
+
+For another mail service, also set `SMTP_HOST` and `SMTP_PORT` (and `SMTP_SECURITY=ssl` for
+port 465). To try the flow without an email account, set `EMAIL_CODES_IN_LOG=1`: the emails are
+then written to the backend's log instead of being sent. That is for development only.
+
+### What keeps a code safe
+
+The rules are in [backend/app/login_codes.py](backend/app/login_codes.py).
+
+- A code works once, for 10 minutes, and only the newest code for an address counts.
+- After 5 wrong tries a code is dead, so guessing gets five chances in a million.
+- An address can be sent one code a minute and 10 unused codes a day, and the whole site 100
+  unused codes an hour, so the site cannot be used to flood somebody's mailbox.
+- Only a keyed hash of a code is stored, and the code never appears in an address.
+- The answer to "email me a code" is the same whether or not the address has an account.
+
+### Accounts and proven addresses
+
+An address is **proven** once its owner has logged in with a code sent to it, or made the
+account by signing in with Google. Registering with a password proves nothing, because the
+site does not check that the address is real.
+
+- A code logs its owner into the account with that address, whichever way the account was made.
+- The first time a code proves the address of an account that was registered with a password,
+  that password is switched off and the customer is told. Whoever set it had never shown the
+  address was theirs, so it cannot be trusted. From then on the account uses codes or Google.
+- Google sign-in joins an existing account only when its address is already proven. For an
+  unproven password account it is refused, and the person is told to use their password or a
+  code.
+- An address that belongs to a theatre or admin login cannot be used for a customer account.
 
 ## Run it as one server (production-style)
 
@@ -213,7 +263,11 @@ http://localhost:8000.
 | `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | empty         | Switch on "Continue with Google" (see above). Both are needed. |
 | `OAUTH_REDIRECT_URIS` | `http://localhost:5173/login/callback`, `http://localhost:8000/login/callback` | Comma-separated. The site's `/login/callback` page at every address the site is opened at |
 | `OAUTH_ISSUER`, `OAUTH_PROVIDER_NAME` | `https://accounts.google.com`, `Google` | For an OpenID Connect provider other than Google |
-| `ENV_FILE`            | `backend/.env`                   | A file of settings to read at startup. Real environment variables win over it |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | empty                 | Switch on "Email me a login code": the email account the codes are sent from. Both are needed |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `smtp.gmail.com`, `587`, `starttls` | The mail server. Use `SMTP_SECURITY=ssl` with port 465 |
+| `SMTP_FROM`, `SITE_NAME` | the username, `Movie Booking`  | The address and the name the emails come from |
+| `EMAIL_CODES_IN_LOG`  | off                              | Development only: `1` writes the emails to the backend log instead of sending them |
+| `ENV_FILE`            | `backend/.env`                   | A file of settings to read at startup. Real environment variables win over it. `none` reads no file |
 
 Settings can be given as environment variables or kept in `backend/.env`
 (copy [backend/.env.example](backend/.env.example)).
@@ -233,6 +287,8 @@ The tests cover the full booking flow, overbooking, OTP and date checks, keeping
 private, cancelling, keeping the portals apart, theatres not touching each other's data,
 rejecting non-image uploads, and the legacy import. Signing in with Google is tested against a
 stand-in provider that follows the same protocol ([tests/fake_oidc.py](backend/tests/fake_oidc.py)).
+Login codes are tested with the emails caught before they leave, and the tests never read
+`backend/.env`, so they cannot use a real account.
 
 ## What changed from the PHP version
 

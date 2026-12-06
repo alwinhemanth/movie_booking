@@ -5,7 +5,7 @@ data imports one-to-one. Foreign keys are added; passwords are bcrypt hashes.
 """
 from datetime import date, time
 
-from sqlalchemy import Date, ForeignKey, Integer, String, Time, UniqueConstraint, and_
+from sqlalchemy import BigInteger, Date, ForeignKey, Integer, String, Time, UniqueConstraint, and_
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -88,6 +88,34 @@ class OAuthIdentity(Base):
     subject: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(100))
     created_on: Mapped[date] = mapped_column(Date)
+
+
+class VerifiedEmail(Base):
+    """A customer whose email address is known to be theirs: they logged in with a code that
+    was emailed to it, or their account was made by signing in with Google.
+
+    An account that was registered with a password has no row here until its owner proves the
+    address, because registering does not check that the address is real."""
+
+    __tablename__ = "tbl_verified_emails"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("tbl_registration.user_id"), primary_key=True)
+    email: Mapped[str] = mapped_column(String(100))
+    verified_on: Mapped[date] = mapped_column(Date)
+
+
+class LoginCode(Base):
+    """A one-time login code that was emailed to an address (see app/login_codes.py). Only a
+    keyed hash of the code is kept. Times are seconds since 1970."""
+
+    __tablename__ = "tbl_login_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(100), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[int] = mapped_column(BigInteger)
+    expires_at: Mapped[int] = mapped_column(BigInteger)
+    tries: Mapped[int] = mapped_column(Integer, default=0)  # how many times a code was tried against it
 
 
 class Screen(Base):

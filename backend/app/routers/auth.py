@@ -5,12 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import oauth
+from .. import login_codes, oauth
 from ..config import today
 from ..database import get_db
 from ..models import (ROLE_BY_USER_TYPE, USER_TYPE_BY_ROLE, Login, OAuthIdentity, Registration, Theatre,
-                      UserType)
-from ..schemas import LoginIn, OAuthLoginIn, RegisterIn
+                      UserType, VerifiedEmail)
+from ..schemas import EmailCodeStartIn, EmailCodeVerifyIn, LoginIn, OAuthLoginIn, RegisterIn
 from ..security import (NO_PASSWORD, Principal, create_token, current_principal, hash_password,
                         verify_password)
 
@@ -80,43 +80,118 @@ def oauth_login(data: OAuthLoginIn, db: Session = Depends(get_db)):
     link = db.scalar(known)
     if link is None:
         try:
-            link = _new_external_customer(db, identity)
+            link = _link_external_identity(db, identity)
         except IntegrityError:  # the same person finished signing in twice at once
             db.rollback()
             link = db.scalar(known)
             if link is None:
-                raise HTTPException(409, _EMAIL_TAKEN)
+                raise HTTPException(409, _email_taken())
     return _session(db, "customer", link.user_id)
 
 
-_EMAIL_TAKEN = "An account with this email already exists. Log in with your email and password instead."
+def _email_taken() -> str:
+    how = "your password or a login code" if login_codes.enabled() else "your email and password"
+    return f"An account with this email already exists. Log in with {how} instead."
 
 
-def _new_external_customer(db: Session, identity: oauth.Identity) -> OAuthIdentity:
+def _new_customer(db: Session, email: str, name: str = "") -> int:
+    """Add a customer whose email address has just been proven theirs (by a login code or by
+    Google). Nothing else is known about them, so phone number, age and gender stay empty.
+    The account has no password, and its login row keeps the address taken, so nobody can
+    register it with a password later. The caller commits."""
+    user = Registration(name=(name or email.split("@")[0])[:50], email=email, phone="", age=0, gender="")
+    db.add(user)
+    db.flush()
+    db.add(Login(user_id=user.user_id, username=email, password=NO_PASSWORD, user_type=UserType.CUSTOMER))
+    db.add(VerifiedEmail(user_id=user.user_id, email=email, verified_on=today()))
+    return user.user_id
+
+
+def _link_external_identity(db: Session, identity: oauth.Identity) -> OAuthIdentity:
+    """Give a first-time external sign-in its customer account: a new one, or the existing
+    account with the same email when that address is already known to be its owner's."""
     provider_name = oauth.provider().name
     if not identity.email or not identity.email_verified:
         raise HTTPException(403, f"Your {provider_name} account has no verified email address, "
                                  "so it can't be used to sign in here.")
     if len(identity.email) > 100:
         raise HTTPException(400, "That email address is too long for this site")
-    # An existing account is never joined to an external one just because the emails match:
-    # nobody proved they own the address when that account was made.
-    if db.scalar(select(Login.id).where(Login.username == identity.email)):
-        raise HTTPException(409, _EMAIL_TAKEN)
 
-    # The provider does not share a phone number, age or gender, so those stay empty.
-    user = Registration(name=(identity.name or identity.email.split("@")[0])[:50], email=identity.email,
-                        phone="", age=0, gender="")
-    db.add(user)
-    db.flush()
-    # The login row keeps the email taken, so nobody can register it with a password later.
-    db.add(Login(user_id=user.user_id, username=identity.email, password=NO_PASSWORD,
-                 user_type=UserType.CUSTOMER))
-    link = OAuthIdentity(user_id=user.user_id, issuer=identity.issuer, subject=identity.subject,
+    login = db.scalar(select(Login).where(Login.username == identity.email))
+    if login is None:
+        user_id = _new_customer(db, identity.email, identity.name)
+    else:
+        # An account with a password nobody has backed up with proof of the address is never
+        # joined just because the emails match: anyone could have registered that address.
+        proven = login.user_type == UserType.CUSTOMER and (
+            login.password == NO_PASSWORD or db.get(VerifiedEmail, login.user_id) is not None)
+        if not proven:
+            raise HTTPException(409, _email_taken())
+        if db.scalar(select(OAuthIdentity.id).where(OAuthIdentity.user_id == login.user_id,
+                                                    OAuthIdentity.issuer == identity.issuer)):
+            raise HTTPException(409, f"This email address is already linked to a different {provider_name} account.")
+        user_id = login.user_id
+    link = OAuthIdentity(user_id=user_id, issuer=identity.issuer, subject=identity.subject,
                          email=identity.email, created_on=today())
     db.add(link)
     db.commit()
     return link
+
+
+# ---- Logging in with a code sent by email -------------------------------------
+
+@router.get("/email-code")
+def email_code_info():
+    """Whether the login page should offer a login code by email, and what to tell people."""
+    return {"enabled": login_codes.enabled(), "digits": login_codes.CODE_DIGITS,
+            "minutes": login_codes.CODE_MINUTES, "resend_seconds": login_codes.RESEND_SECONDS}
+
+
+@router.post("/email-code/start")
+def email_code_start(data: EmailCodeStartIn, db: Session = Depends(get_db)):
+    """Email a login code to the address. The answer is the same whether or not the address
+    has an account."""
+    login_codes.start(db, data.email)
+    return {"message": f"We sent a {login_codes.CODE_DIGITS}-digit code to {data.email}."}
+
+
+@router.post("/email-code/verify")
+def email_code_verify(data: EmailCodeVerifyIn, db: Session = Depends(get_db)):
+    """Log in with the emailed code. The first login for an address without an account makes
+    the customer's account."""
+    login_codes.check(db, data.email, data.code)
+    try:
+        user_id, password_off = _customer_proven_by_code(db, data.email)
+    except IntegrityError:  # the account was made by another sign-in at the same moment
+        db.rollback()
+        user_id, password_off = _customer_proven_by_code(db, data.email)
+    session = _session(db, "customer", user_id)
+    if password_off:
+        session["notice"] = ("You logged in with a code sent to your email, so this account's old password "
+                             "has been switched off. From now on, log in with a code.")
+    return session
+
+
+def _customer_proven_by_code(db: Session, email: str) -> tuple[int, bool]:
+    """The customer account for an address whose owner has just proven it is theirs. Returns
+    (user ID, whether a password was switched off)."""
+    login = db.scalar(select(Login).where(Login.username == email))
+    password_off = False
+    if login is None:
+        user_id = _new_customer(db, email)
+    elif login.user_type != UserType.CUSTOMER:
+        raise HTTPException(409, "This email address belongs to a theatre or admin login, "
+                                 "so it can't be used to log in here.")
+    else:
+        user_id = login.user_id
+        if db.get(VerifiedEmail, user_id) is None:
+            # Nobody had shown the address was theirs when this account's password was set, so
+            # the password proves nothing about who owns the account. The address now does.
+            password_off = login.password != NO_PASSWORD
+            login.password = NO_PASSWORD
+            db.add(VerifiedEmail(user_id=user_id, email=email, verified_on=today()))
+    db.commit()
+    return user_id, password_off
 
 
 @router.get("/me")
