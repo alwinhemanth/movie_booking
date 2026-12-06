@@ -7,12 +7,19 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [sessions, setSessions] = useState(loadSessions)
 
+  // Start from what is saved, not from this tab's copy: another tab may have logged into a
+  // different portal since this tab loaded, and saving a stale copy would log that portal out.
   const update = useCallback((change) => {
-    setSessions((prev) => {
-      const next = change({ ...prev })
-      saveSessions(next)
-      return next
-    })
+    const next = change({ ...loadSessions() })
+    saveSessions(next)
+    setSessions(next)
+  }, [])
+
+  // Follow logins and logouts made in other tabs.
+  useEffect(() => {
+    const onStorage = () => setSessions(loadSessions())
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const signIn = useCallback((portal, session) => update((s) => ({ ...s, [portal]: session })), [update])
