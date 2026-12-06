@@ -1,6 +1,7 @@
 """Shared queries and the JSON shapes the API returns."""
 from datetime import date, timedelta
 
+from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,15 @@ from .seating import layout_summary
 
 def fmt_time(value) -> str:
     return value.strftime("%H:%M")
+
+
+def clean_video_url(value: str) -> str:
+    """A trailer link as entered in a form: trimmed, empty allowed, otherwise http(s) only
+    (so a javascript: or data: link can never end up in a page's href)."""
+    value = value.strip()
+    if value and not value.startswith(("https://", "http://")):
+        raise HTTPException(422, "Trailer link must start with http:// or https://")
+    return value
 
 
 def movie_out(m: Movie) -> dict:

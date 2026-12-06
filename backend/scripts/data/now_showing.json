@@ -1,14 +1,24 @@
 {
-  "_about": "Movies released in Kerala in Oct-Nov 2026, as of 30 Nov 2026. Sources: Wikipedia 'List of Malayalam films of 2026' (Malayalam titles) and district.in Kochi listings (Scene, Chitukurinji, Nanakutty). Posters are generated title cards, not official artwork. Apply with: python -m scripts.seed_now_showing",
+  "_about": "Movies listed on BookMyShow Kochi, as of 30 Nov 2026. Details from press coverage (Wikipedia, Pinkvilla, Sacnilk, Hollywood Reporter India, Disney, Paramount India). Avengers: Doomsday and Dune: Part Three are not released yet, so they are listed without shows. Posters are generated title cards, not official artwork. Apply with: python -m scripts.seed_now_showing",
   "movies": [
     {
-      "movie_name": "Bachelor Party D'eux",
-      "language": "Malayalam",
-      "director": "Amal Neerad",
-      "cast": "Naslen, Kunchacko Boban, Soubin Shahir, Tovino Thomas",
-      "release_date": "2026-11-19",
-      "description": "Malayalam film directed by Amal Neerad.",
-      "image": "images/posters/bachelor-party-deux.png"
+      "movie_name": "Yeh Prem Mol Liya",
+      "language": "Hindi",
+      "director": "Sooraj R. Barjatya",
+      "cast": "Ayushmann Khurrana, Sharvari",
+      "release_date": "2026-11-27",
+      "description": "Hindi · UA13+ · Musical family drama. Directed by Sooraj R. Barjatya, with music by Himesh Reshammiya.",
+      "image": "images/posters/yeh-prem-mol-liya.png",
+      "video_url": "https://www.youtube.com/watch?v=vdhNar4uxm4"
+    },
+    {
+      "movie_name": "Avengers: Doomsday",
+      "language": "English",
+      "director": "Anthony Russo, Joe Russo",
+      "cast": "Robert Downey Jr., Chris Hemsworth, Chris Evans, Vanessa Kirby",
+      "release_date": "2026-12-17",
+      "description": "English (also in Hindi, Tamil and Telugu) · UA16+ · Superhero. Directed by Anthony and Joe Russo. Releases in India on 17 December 2026; bookings open closer to release.",
+      "image": "images/posters/avengers-doomsday.png"
     },
     {
       "movie_name": "Hail Mary",
@@ -17,7 +27,8 @@
       "cast": "Kunchacko Boban, Suraj Venjaramoodu, Anu Sithara, Jagadish",
       "release_date": "2026-11-26",
       "description": "Malayalam film directed by Vishnu Revikumar.",
-      "image": "images/posters/hail-mary.png"
+      "image": "images/posters/hail-mary.png",
+      "video_url": "https://www.youtube.com/watch?v=MeYJ38OCXjs"
     },
     {
       "movie_name": "Cosmic Samson",
@@ -26,7 +37,48 @@
       "cast": "Sandeep Pradeep, Mukesh, Miya George, Althaf Salim",
       "release_date": "2026-11-27",
       "description": "Malayalam film directed by Abhijith Joseph.",
-      "image": "images/posters/cosmic-samson.png"
+      "image": "images/posters/cosmic-samson.png",
+      "video_url": "https://www.youtube.com/watch?v=EA-a7RR-7DY"
+    },
+    {
+      "movie_name": "Ramayana",
+      "language": "Hindi",
+      "director": "Nitesh Tiwari",
+      "cast": "Ranbir Kapoor, Sai Pallavi, Yash, Sunny Deol, Ravi Dubey",
+      "release_date": "2026-11-05",
+      "description": "Hindi (also in Kannada, Telugu, Tamil and Malayalam) · U · Mythological epic, Part One. Directed by Nitesh Tiwari.",
+      "image": "images/posters/ramayana.png",
+      "video_url": "https://www.youtube.com/watch?v=esa9RPGR-Uk"
+    },
+    {
+      "movie_name": "AOT - Aakasamlo Oka Tara",
+      "language": "Telugu",
+      "director": "Pavan Sadineni",
+      "cast": "Dulquer Salmaan, Satvika Veeravalli, Shruti Haasan",
+      "release_date": "2026-11-20",
+      "description": "Telugu (also in Tamil and Malayalam) · UA13+ · Romantic drama. Directed by Pavan Sadineni, with music by G V Prakash Kumar.",
+      "image": "images/posters/aakasamlo-oka-tara.png",
+      "video_url": "https://www.youtube.com/watch?v=hXPXHfgHvzU"
+    },
+    {
+      "movie_name": "O.M Operation Mole",
+      "language": "Tamil",
+      "director": "Rajkumar Periasamy",
+      "cast": "Dhanush, Mammootty, Sai Pallavi, Sreeleela, Naseeruddin Shah",
+      "release_date": "2026-11-20",
+      "description": "Tamil (also in Telugu and Hindi) · UA16+ · Spy action thriller. Written and directed by Rajkumar Periasamy.",
+      "image": "images/posters/om-operation-mole.png",
+      "video_url": "https://www.youtube.com/watch?v=aGSOpb_6kv8"
+    },
+    {
+      "movie_name": "Dune: Part Three",
+      "language": "English",
+      "director": "Denis Villeneuve",
+      "cast": "Timothée Chalamet, Zendaya, Robert Pattinson, Florence Pugh",
+      "release_date": "2026-12-18",
+      "description": "English (also in Hindi) · UA16+ · Science fiction. Directed by Denis Villeneuve. Releases on 18 December 2026; bookings open closer to release.",
+      "image": "images/posters/dune-part-three.png",
+      "video_url": "https://www.youtube.com/watch?v=_k6RThkfv_c"
     },
     {
       "movie_name": "Prempaatta",
@@ -35,25 +87,8 @@
       "cast": "Joemon Jyothir, Saiju Kurup, Anusree, Rajesh Madhavan",
       "release_date": "2026-11-27",
       "description": "Malayalam film directed by Aamir Pallikkal.",
-      "image": "images/posters/prempaatta.png"
-    },
-    {
-      "movie_name": "Disco",
-      "language": "Malayalam",
-      "director": "Ullas Chemban",
-      "cast": "Antony Varghese, Arjun Ashokan, Femina George, Gayathri Suresh",
-      "release_date": "2026-11-06",
-      "description": "Malayalam film directed by Ullas Chemban.",
-      "image": "images/posters/disco.png"
-    },
-    {
-      "movie_name": "Melcow Pondicherry",
-      "language": "Malayalam",
-      "director": "Nikhil Mohan",
-      "cast": "Arjun Ashokan, Balu Varghese, Althaf Salim, Sarath Sabha",
-      "release_date": "2026-11-06",
-      "description": "Malayalam film directed by Nikhil Mohan.",
-      "image": "images/posters/melcow-pondicherry.png"
+      "image": "images/posters/prempaatta.png",
+      "video_url": "https://www.youtube.com/watch?v=CPjV-msik-A"
     },
     {
       "movie_name": "Bouma",
@@ -62,114 +97,119 @@
       "cast": "Dileesh Pothan, Vineeth, Sagar Surya, Aditi Balan",
       "release_date": "2026-11-06",
       "description": "Malayalam film directed by Rejin S Babu.",
-      "image": "images/posters/bouma.png"
+      "image": "images/posters/bouma.png",
+      "video_url": "https://www.youtube.com/watch?v=BW5-9TEwy_Q"
+    },
+    {
+      "movie_name": "Godzilla Minus Zero",
+      "language": "Japanese",
+      "director": "Takashi Yamazaki",
+      "cast": "Ryunosuke Kamiki, Minami Hamabe",
+      "release_date": "2026-11-20",
+      "description": "Japanese (also in English) · UA16+ · Monster, Action · 2h 17m. Written and directed by Takashi Yamazaki; sequel to Godzilla Minus One.",
+      "image": "images/posters/godzilla-minus-zero.png",
+      "video_url": "https://www.youtube.com/watch?v=pWJjYoqVSjQ"
     },
     {
       "movie_name": "Scene",
       "language": "Tamil",
       "director": "Jithu Madhavan",
-      "cast": "Cast details to be announced",
+      "cast": "Suriya, Nazriya Nazim, Naslen",
       "release_date": "2026-11-06",
       "description": "Tamil (also in Telugu and Hindi) · UA16+ · Action, Comedy, Thriller · 2h 29m. Directed by Jithu Madhavan.",
-      "image": "images/posters/scene.png"
+      "image": "images/posters/scene.png",
+      "video_url": "https://www.youtube.com/watch?v=LM4ByXufv2w"
     },
     {
-      "movie_name": "Chitukurinji",
-      "language": "Tamil",
-      "director": "VJ Meenakshi Sundharam",
-      "cast": "Rajith Menon, Deepshikha Chandran, Naksha Saran, Sriram Karthik",
+      "movie_name": "Gunmaaster G9",
+      "language": "Hindi",
+      "director": "Aditya Datt",
+      "cast": "Emraan Hashmi, Genelia Deshmukh, Aparshakti Khurana",
       "release_date": "2026-11-27",
-      "description": "Tamil · U · Romance, Fantasy · 2h 27m. Directed by VJ Meenakshi Sundharam. A research scholar from Cochin and a doctor from Nellore are drawn together by chance, and their journey uncovers a secret passed down through generations.",
-      "image": "images/posters/chitukurinji.png"
+      "description": "Hindi · A · Action romance. Directed by Aditya Datt. A dairy farmer races against time when a ruthless gang threatens his loved ones.",
+      "image": "images/posters/gunmaaster-g9.png"
     },
     {
-      "movie_name": "Nanakutty",
-      "language": "Telugu",
-      "director": "Mu. Maran",
-      "cast": "Vijay Antony, Preethi Asrani, Bagavathi Perumal, Haripriya Isai",
+      "movie_name": "You Can See Everything",
+      "language": "English",
+      "director": "Nathan Fielder, Lance Oppenheim",
+      "cast": "Elizabeth Holmes, Billy Evans, Nathan Fielder",
+      "release_date": "2026-10-16",
+      "description": "English · A · Documentary from A24 about Theranos founder Elizabeth Holmes. Directed by Nathan Fielder and Lance Oppenheim.",
+      "image": "images/posters/you-can-see-everything.png",
+      "video_url": "https://www.youtube.com/watch?v=HvW_N5p1q44"
+    },
+    {
+      "movie_name": "Focker-In-Law",
+      "language": "English",
+      "director": "John Hamburg",
+      "cast": "Ben Stiller, Robert De Niro, Ariana Grande, Owen Wilson",
       "release_date": "2026-11-27",
-      "description": "Telugu · UA16+ · Family, Drama, Action · 2h 14m. Directed by Mu. Maran. A father is pulled into a dangerous underworld when he sets out to protect his daughter from those who threaten her life.",
-      "image": "images/posters/nanakutty.png"
+      "description": "English · A · Comedy, the fourth Meet the Parents film. Written and directed by John Hamburg.",
+      "image": "images/posters/focker-in-law.png",
+      "video_url": "https://www.youtube.com/watch?v=vyISuWUWcFs"
+    }
+  ],
+  "upcoming": [
+    {
+      "name": "Avengers: Doomsday",
+      "language": "English",
+      "director": "Anthony Russo, Joe Russo",
+      "cast": "Robert Downey Jr., Chris Hemsworth, Chris Evans, Vanessa Kirby",
+      "release_date": "2026-12-17",
+      "description": "Marvel's next Avengers film, directed by Anthony and Joe Russo. Opens in India on 17 December, a day before the US, in English, Hindi, Tamil and Telugu.",
+      "image": "images/posters/avengers-doomsday.png"
+    },
+    {
+      "name": "Dune: Part Three",
+      "language": "English",
+      "director": "Denis Villeneuve",
+      "cast": "Timothée Chalamet, Zendaya, Robert Pattinson, Florence Pugh",
+      "release_date": "2026-12-18",
+      "description": "Denis Villeneuve concludes his Dune saga, adapting Frank Herbert's Dune Messiah. Releases in IMAX on 18 December.",
+      "image": "images/posters/dune-part-three.png"
+    },
+    {
+      "name": "King",
+      "language": "Hindi",
+      "director": "Siddharth Anand",
+      "cast": "Shah Rukh Khan, Deepika Padukone, Suhana Khan, Jaideep Ahlawat",
+      "release_date": "2026-12-24",
+      "description": "Action thriller directed by Siddharth Anand, produced by Red Chillies Entertainment and Marflix Pictures.",
+      "image": "news_images/king.png"
+    },
+    {
+      "name": "Athimanoharam",
+      "language": "Malayalam",
+      "director": "Tharun Moorthy",
+      "cast": "Mohanlal, Meera Jasmine",
+      "release_date": "2026-12-24",
+      "description": "Malayalam film directed by Tharun Moorthy, reuniting Mohanlal and Meera Jasmine. A Christmas release worldwide on 24 December.",
+      "image": "news_images/athimanoharam.png"
+    },
+    {
+      "name": "Jumanji: Open World",
+      "language": "English",
+      "director": "Jake Kasdan",
+      "cast": "Dwayne Johnson, Kevin Hart, Jack Black, Karen Gillan",
+      "release_date": "2026-12-25",
+      "description": "The final Jumanji adventure, directed by Jake Kasdan. Releases at Christmas in English, Hindi, Tamil and Telugu; some reports say the India date may move to 1 January.",
+      "image": "news_images/jumanji-open-world.png"
     }
   ],
   "schedule": [
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 1",
-      "start_time": "10:00",
-      "movie": "Bachelor Party D'eux"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 1",
-      "start_time": "14:00",
-      "movie": "Hail Mary"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 1",
-      "start_time": "18:00",
-      "movie": "Bachelor Party D'eux"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 1",
-      "start_time": "21:00",
-      "movie": "Hail Mary"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 2",
-      "start_time": "10:00",
-      "movie": "Cosmic Samson"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 2",
-      "start_time": "14:00",
-      "movie": "Disco"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 2",
-      "start_time": "18:00",
-      "movie": "Cosmic Samson"
-    },
-    {
-      "theatre": "Nadam",
-      "screen": "Screen 2",
-      "start_time": "21:00",
-      "movie": "Scene"
-    },
-    {
-      "theatre": "Smitha",
-      "screen": "Screen 1",
-      "start_time": "10:00",
-      "movie": "Prempaatta"
-    },
-    {
-      "theatre": "Smitha",
-      "screen": "Screen 1",
-      "start_time": "14:00",
-      "movie": "Melcow Pondicherry"
-    },
-    {
-      "theatre": "Smitha",
-      "screen": "Screen 1",
-      "start_time": "18:00",
-      "movie": "Bouma"
-    },
-    {
-      "theatre": "Smitha",
-      "screen": "Screen 1",
-      "start_time": "21:00",
-      "movie": "Nanakutty"
-    },
-    {
-      "theatre": "Trinity Movies",
-      "screen": "Screen1",
-      "start_time": "12:03",
-      "movie": "Chitukurinji"
-    }
+    { "theatre": "Nadam", "screen": "Screen 1", "start_time": "10:00", "movie": "Hail Mary" },
+    { "theatre": "Nadam", "screen": "Screen 1", "start_time": "14:00", "movie": "Ramayana" },
+    { "theatre": "Nadam", "screen": "Screen 1", "start_time": "18:00", "movie": "Cosmic Samson" },
+    { "theatre": "Nadam", "screen": "Screen 1", "start_time": "21:00", "movie": "O.M Operation Mole" },
+    { "theatre": "Nadam", "screen": "Screen 2", "start_time": "10:00", "movie": "Prempaatta" },
+    { "theatre": "Nadam", "screen": "Screen 2", "start_time": "14:00", "movie": "AOT - Aakasamlo Oka Tara" },
+    { "theatre": "Nadam", "screen": "Screen 2", "start_time": "18:00", "movie": "Yeh Prem Mol Liya" },
+    { "theatre": "Nadam", "screen": "Screen 2", "start_time": "21:00", "movie": "Godzilla Minus Zero" },
+    { "theatre": "Smitha", "screen": "Screen 1", "start_time": "10:00", "movie": "You Can See Everything" },
+    { "theatre": "Smitha", "screen": "Screen 1", "start_time": "14:00", "movie": "Focker-In-Law" },
+    { "theatre": "Smitha", "screen": "Screen 1", "start_time": "18:00", "movie": "Bouma" },
+    { "theatre": "Smitha", "screen": "Screen 1", "start_time": "21:00", "movie": "Gunmaaster G9" },
+    { "theatre": "Trinity Movies", "screen": "Screen1", "start_time": "12:03", "movie": "Scene" }
   ]
 }

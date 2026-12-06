@@ -10,7 +10,7 @@ from ..database import get_db
 from ..models import Contact, Login, Movie, MovieStatus, News, Show, ShowStatus, Theatre, UserType
 from ..schemas import ScreenIn, ShowTimeIn, TheatreIn
 from ..security import hash_password, require_admin
-from ..services import movie_out, news_out, theatre_detail_out, theatre_out
+from ..services import clean_video_url, movie_out, news_out, theatre_detail_out, theatre_out
 from ..uploads import save_image
 from ..venue import add_screen, add_show_time, get_theatre
 
@@ -32,6 +32,18 @@ def replace_poster(movie_id: int, image: UploadFile = File(...), db: Session = D
     if movie is None or movie.status != MovieStatus.ACTIVE:
         raise HTTPException(404, "Movie not found")
     movie.image = save_image(image, "images")
+    db.commit()
+    return movie_out(movie)
+
+
+@router.put("/movies/{movie_id}/trailer")
+def set_trailer(movie_id: int, video_url: str = Form("", max_length=200), db: Session = Depends(get_db)):
+    """Set or change a movie's trailer link. An empty link clears it (the site then falls back to
+    a YouTube search for the trailer)."""
+    movie = db.get(Movie, movie_id)
+    if movie is None or movie.status != MovieStatus.ACTIVE:
+        raise HTTPException(404, "Movie not found")
+    movie.video_url = clean_video_url(video_url)
     db.commit()
     return movie_out(movie)
 

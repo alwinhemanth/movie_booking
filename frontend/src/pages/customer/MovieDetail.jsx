@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../../api.js'
 import { Loader, Poster } from '../../components/common.jsx'
-import { formatDate, formatTime } from '../../format.js'
+import { formatDate, formatTime, trailerUrl } from '../../format.js'
 import FilmsSidebar from './FilmsSidebar.jsx'
 
 export function MovieInfo({ movie }) {
@@ -13,9 +13,8 @@ export function MovieInfo({ movie }) {
         <p><strong>Cast:</strong> {movie.cast}</p>
         <p><strong>Release date:</strong> {formatDate(movie.release_date)}</p>
         <p>{movie.description}</p>
-        {movie.video_url && (
-          <a className="button" href={movie.video_url} target="_blank" rel="noreferrer">▶ Watch trailer</a>
-        )}
+        <a className="button" href={trailerUrl(movie)} target="_blank" rel="noreferrer"
+          title={movie.video_url ? undefined : 'Opens a YouTube search for the trailer'}>▶ Watch trailer</a>
       </div>
     </div>
   )

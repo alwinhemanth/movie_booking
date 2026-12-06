@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { media, useApi } from '../../api.js'
 import { Loader, Pagination, usePaged } from '../../components/common.jsx'
-import { formatDate, shuffle } from '../../format.js'
+import { formatDate, shuffle, trailerUrl } from '../../format.js'
 import FilmsSidebar from './FilmsSidebar.jsx'
 
 const UPCOMING_PER_PAGE = 3
@@ -55,11 +55,8 @@ export default function Home() {
                     <Link to={`/movies/${m.movie_id}`}>
                       <img className="poster" src={media(m.image)} alt={`${m.movie_name} poster`} />
                     </Link>
-                    {m.video_url ? (
-                      <a href={m.video_url} target="_blank" rel="noreferrer">▶ {m.movie_name}</a>
-                    ) : (
-                      <Link to={`/movies/${m.movie_id}`}>{m.movie_name}</Link>
-                    )}
+                    <a href={trailerUrl(m)} target="_blank" rel="noreferrer"
+                      title={m.video_url ? 'Watch the trailer' : 'Search YouTube for the trailer'}>▶ {m.movie_name}</a>
                   </div>
                 ))}
               </div>

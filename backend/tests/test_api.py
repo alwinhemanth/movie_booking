@@ -165,6 +165,20 @@ def test_register_rejects_duplicate_email_and_contact_saves(client, admin_token)
     assert client.get("/api/admin/messages", headers=auth(admin_token)).json()[0]["subject"] == "Hello"
 
 
+def test_admin_can_set_and_clear_a_trailer_link(client, venue, admin_token):
+    url = f"/api/admin/movies/{venue['movie_id']}/trailer"
+    link = "https://www.youtube.com/watch?v=abc123"
+    r = client.put(url, headers=auth(admin_token), data={"video_url": f"  {link} "})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/movies/{venue['movie_id']}").json()["video_url"] == link
+    for bad in ("javascript:alert(1)", "www.youtube.com/watch?v=x"):  # only http(s) links
+        assert client.put(url, headers=auth(admin_token), data={"video_url": bad}).status_code == 422
+    assert client.put(url, headers=auth(admin_token), data={"video_url": ""}).json()["video_url"] == ""
+    assert client.put(url, headers=auth(venue["theatre_token"]), data={"video_url": link}).status_code == 403
+    assert client.put("/api/admin/movies/999999/trailer", headers=auth(admin_token),
+                      data={"video_url": link}).status_code == 404
+
+
 def test_admin_can_replace_a_poster(client, venue, admin_token):
     url = f"/api/admin/movies/{venue['movie_id']}/poster"
     old = client.get(f"/api/movies/{venue['movie_id']}").json()["image"]
