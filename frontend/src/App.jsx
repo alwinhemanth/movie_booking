@@ -11,6 +11,7 @@ import Login from './pages/customer/Login.jsx'
 import MovieDetail from './pages/customer/MovieDetail.jsx'
 import Movies from './pages/customer/Movies.jsx'
 import MyBookings from './pages/customer/MyBookings.jsx'
+import OAuthCallback from './pages/customer/OAuthCallback.jsx'
 import Register from './pages/customer/Register.jsx'
 import Ticket from './pages/customer/Ticket.jsx'
 
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="movies" element={<Movies />} />
         <Route path="movies/:movieId" element={<MovieDetail />} />
         <Route path="login" element={<Login />} />
+        <Route path="login/callback" element={<OAuthCallback />} />
         <Route path="register" element={<Register />} />
         <Route path="contact" element={<Contact />} />
         <Route path="book/:showId" element={customer(<Booking />)} />

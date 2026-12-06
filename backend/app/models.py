@@ -73,6 +73,23 @@ class Registration(Base):
     gender: Mapped[str] = mapped_column(String(10))
 
 
+class OAuthIdentity(Base):
+    """A customer's account at an external sign-in provider (Google by default).
+
+    OpenID Connect names a person by the provider (`issuer`) and that provider's ID for them
+    (`subject`), which never changes; the email here is only a copy from the first sign-in."""
+
+    __tablename__ = "tbl_oauth_identities"
+    __table_args__ = (UniqueConstraint("issuer", "subject"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("tbl_registration.user_id"))
+    issuer: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(100))
+    created_on: Mapped[date] = mapped_column(Date)
+
+
 class Screen(Base):
     __tablename__ = "tbl_screens"
 

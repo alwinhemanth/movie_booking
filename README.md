@@ -20,6 +20,7 @@ booking/
 │   │   ├── services.py     shared queries and response shapes
 │   │   ├── venue.py        screens and show times (shared by admin and theatre)
 │   │   ├── security.py     bcrypt passwords, JWT tokens, role checks
+│   │   ├── oauth.py        sign in with Google (OAuth 2.1 with PKCE)
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
 │   │   ├── import_php_dump.py   imports legacy/db_movie.sql
@@ -120,6 +121,71 @@ up to 10 seats at a time, and the price is the sum of the chosen seats.
 The payment step is a **simulation**, as it was in PHP. Card details never leave the browser.
 The OTP that approves a payment is `123456` (set it with `DEMO_OTP`).
 
+## Sign in with Google (OAuth 2.1)
+
+Customers can sign in with their Google account from the login and register pages. The button
+appears once a Google client ID and secret are set; until then the site works as before.
+Admin and theatre logins stay password-only.
+
+### Set it up
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), pick or create a project,
+   and go to **Google Auth Platform**. The first time, it asks for an app name and a support
+   email.
+2. Under **Audience**, add the Google accounts that should be able to sign in as **Test users**.
+   This is needed while the app's publishing status is "Testing".
+3. Under **Clients**, choose **Create client**, then **Web application**. Under **Authorized
+   redirect URIs**, add the site's callback page for every address the site is opened at:
+   `http://localhost:5173/login/callback` for development and
+   `http://localhost:8000/login/callback` for the one-server setup. A live site needs its own,
+   with https: `https://your-site/login/callback`.
+4. Copy `backend/.env.example` to `backend/.env` and paste in the client ID and the client
+   secret. Google shows the secret only once. `backend/.env` is never committed.
+5. Restart the backend. The login page now shows **Continue with Google**.
+
+Open the site at exactly the address you registered: `localhost` and `127.0.0.1` count as
+different addresses. Google can take a few minutes to apply a new redirect URI.
+
+### How it works
+
+It is the OAuth 2.1 authorization code flow with PKCE, with OpenID Connect on top to learn who
+signed in. The browser's half is [frontend/src/oauth.js](frontend/src/oauth.js) and the server's
+half is [backend/app/oauth.py](backend/app/oauth.py).
+
+1. The login page makes a random `state`, `nonce` and PKCE code verifier, keeps them in the
+   browser tab, and sends the browser to Google with the verifier's SHA-256 hash.
+2. Google sends the browser back to `/login/callback` with a one-time code.
+3. That page checks `state`, then posts the code and the verifier to the backend. The backend
+   trades them for Google's ID token, server to server and with the client secret, and checks
+   the token: signature (against Google's published keys), issuer, audience, expiry, age and
+   `nonce`. Then it logs the customer in with the site's own token, as a password login does.
+
+What OAuth 2.1 asks for, and where it is done:
+
+- **PKCE on every sign-in**, with S256. A provider that does not offer it is refused.
+- **Exact redirect addresses.** The backend only accepts the addresses in `OAUTH_REDIRECT_URIS`.
+- **No implicit flow and no password grant.** Only `response_type=code` is ever requested.
+- **No tokens in addresses.** Google's tokens never reach the browser, and the site's own token
+  is returned in the body of a POST.
+
+### Accounts
+
+- The first sign-in creates a customer account from the Google name and email. The email must be
+  verified by Google. Google does not share a phone number, age or gender, so those stay empty,
+  and a theatre's ticket list shows no phone number for these customers.
+- A person is recognised by Google's ID for them, not by their email, so a changed email is
+  still the same account.
+- If the email already belongs to an account with a password, the Google sign-in is refused and
+  the person is told to log in with the password. The site does not verify emails when someone
+  registers, so a matching email does not prove who owns that account.
+- An account made with Google has no password, and its email cannot be registered with a
+  password later.
+
+### Another provider
+
+Any OpenID Connect provider that offers PKCE works in place of Google: set `OAUTH_ISSUER` to its
+issuer address and `OAUTH_PROVIDER_NAME` to the name for the button.
+
 ## Run it as one server (production-style)
 
 ```bash
@@ -144,6 +210,13 @@ http://localhost:8000.
 | `APP_TIMEZONE`        | `Asia/Kolkata`                   | Used for "today" and show cut-off times |
 | `MEDIA_DIR`           | `backend/media`                  | Where uploaded images are stored |
 | `CORS_ORIGINS`        | `http://localhost:5173`          | Comma-separated, for running the frontend elsewhere |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | empty         | Switch on "Continue with Google" (see above). Both are needed. |
+| `OAUTH_REDIRECT_URIS` | `http://localhost:5173/login/callback`, `http://localhost:8000/login/callback` | Comma-separated. The site's `/login/callback` page at every address the site is opened at |
+| `OAUTH_ISSUER`, `OAUTH_PROVIDER_NAME` | `https://accounts.google.com`, `Google` | For an OpenID Connect provider other than Google |
+| `ENV_FILE`            | `backend/.env`                   | A file of settings to read at startup. Real environment variables win over it |
+
+Settings can be given as environment variables or kept in `backend/.env`
+(copy [backend/.env.example](backend/.env.example)).
 
 **MySQL:** point `DATABASE_URL` at a **new, empty** database (not the old `db_movie`). The tables
 are created on startup, then run `python -m scripts.import_php_dump` to copy the old data in.
@@ -158,7 +231,8 @@ python -m pytest
 
 The tests cover the full booking flow, overbooking, OTP and date checks, keeping bookings
 private, cancelling, keeping the portals apart, theatres not touching each other's data,
-rejecting non-image uploads, and the legacy import.
+rejecting non-image uploads, and the legacy import. Signing in with Google is tested against a
+stand-in provider that follows the same protocol ([tests/fake_oidc.py](backend/tests/fake_oidc.py)).
 
 ## What changed from the PHP version
 
