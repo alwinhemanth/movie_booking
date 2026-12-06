@@ -84,6 +84,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #f3a5b2; border-c
 /* Logging in with an emailed code */
 .code-input { font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .code-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+/* A mobile number with its country code shown in front of the box */
+.phone-input { display: flex; align-items: stretch; }
+.phone-prefix {
+  display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-right: 0;
+  border-radius: 8px 0 0 8px; background: var(--bg); color: var(--muted); font-weight: 600;
+}
+.phone-input input { border-radius: 0 8px 8px 0; letter-spacing: 0.06em; }
 .link-button:disabled { color: var(--muted); cursor: default; }
 .alert-info { background: #fff8e1; color: #5f4b00; }
 

@@ -50,7 +50,9 @@ export default function App() {
         <Route path="movies/:movieId" element={<MovieDetail />} />
         <Route path="login" element={<Login />} />
         <Route path="login/callback" element={<OAuthCallback />} />
-        <Route path="login/code" element={<CodeLogin />} />
+        {/* The keys keep what was typed on one from carrying over to the other. */}
+        <Route path="login/code" element={<CodeLogin key="email" kind="email" />} />
+        <Route path="login/phone" element={<CodeLogin key="phone" kind="phone" />} />
         <Route path="register" element={<Register />} />
         <Route path="contact" element={<Contact />} />
         <Route path="book/:showId" element={customer(<Booking />)} />

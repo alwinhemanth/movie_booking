@@ -21,8 +21,10 @@ booking/
 │   │   ├── venue.py        screens and show times (shared by admin and theatre)
 │   │   ├── security.py     bcrypt passwords, JWT tokens, role checks
 │   │   ├── oauth.py        sign in with Google (OAuth 2.1 with PKCE)
-│   │   ├── login_codes.py  log in with a code sent by email
+│   │   ├── login_codes.py  one-time login codes: the rules for email and phone
+│   │   ├── phone_login.py  log in with a phone number and an OTP by text
 │   │   ├── mailer.py       sending email over SMTP
+│   │   ├── remote.py       asking other services over HTTPS (Google, Twilio)
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
 │   │   ├── import_php_dump.py   imports legacy/db_movie.sql
@@ -241,6 +243,47 @@ site does not check that the address is real.
   code.
 - An address that belongs to a theatre or admin login cannot be used for a customer account.
 
+## Log in with a phone number
+
+Customers can log in with their mobile number: the login and register pages offer **Login with
+phone number**. They enter the number, an OTP is texted to it, and entering the OTP logs them
+in. The first login for a number makes its account. The option appears once the site has an SMS
+service to send from.
+
+Texts cost money, so this needs an account with an SMS service. The site uses
+[Twilio Verify](https://www.twilio.com/docs/verify), which makes the OTP, texts it and checks it.
+
+### Set it up
+
+1. Create a Twilio account and verify your own mobile number when it asks. A trial account can
+   text only numbers that are verified in the Twilio console.
+2. In the Twilio console, open **Verify**, then **Services**, and create a service. Its name
+   appears in the text message. Keep the code length at 6 digits. Copy the **Service SID**
+   (it starts with `VA`).
+3. From the console's home page, copy the **Account SID** (it starts with `AC`) and the
+   **Auth Token**.
+4. In `backend/.env`, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
+   `TWILIO_VERIFY_SERVICE_SID`, then restart the backend.
+
+To try the flow without an SMS service, set `SMS_CODES_IN_LOG=1`: the site then makes the OTP
+itself and writes it to the backend's log instead of texting it. That is for development only.
+
+### Rules
+
+The code is in [backend/app/phone_login.py](backend/app/phone_login.py).
+
+- **Indian mobile numbers only**: ten digits starting with 6 to 9, typed with or without `+91`.
+  Texts to other countries cost more, and making sites text far-away numbers is a known fraud.
+- **Limits before anything is sent**: one text a minute and 5 unused OTPs a day for a number,
+  and 50 unused an hour for the whole site. Texts that led to a login are not counted.
+- **The OTP** works once, lasts 10 minutes and allows 5 tries. With Twilio these are Twilio's
+  rules; in development mode the site applies the same ones itself. Twilio is only asked to
+  check an OTP for a number the site texted in the last ten minutes.
+- **Accounts**: a number's account is its own account, named "Guest" and the number's last four
+  digits, and is separate from accounts that log in with an email address or Google. The
+  contact number a customer types when registering with a password is never a way in: nobody
+  checked it, and several accounts may share it.
+
 ## Run it as one server (production-style)
 
 ```bash
@@ -272,6 +315,8 @@ http://localhost:8000.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `smtp.gmail.com`, `587`, `starttls` | The mail server. Use `SMTP_SECURITY=ssl` with port 465 |
 | `SMTP_FROM`, `SITE_NAME` | the username, `Movie Booking`  | The address and the name the emails come from |
 | `EMAIL_CODES_IN_LOG`  | off                              | Development only: `1` writes the emails to the backend log instead of sending them |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | empty | Switch on "Login with phone number": the Twilio account and Verify service that text the OTPs. All three are needed |
+| `SMS_CODES_IN_LOG`    | off                              | Development only: `1` writes OTPs to the backend log instead of texting them |
 | `ENV_FILE`            | `backend/.env`                   | A file of settings to read at startup. Real environment variables win over it. `none` reads no file |
 
 Settings can be given as environment variables or kept in `backend/.env`

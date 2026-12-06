@@ -4,20 +4,60 @@ import { api, useApi } from '../../api.js'
 import { useAuth } from '../../auth.jsx'
 import { Alert, Field, Loader } from '../../components/common.jsx'
 
+// What differs between logging in with an email address (/login/code) and with a phone
+// number (/login/phone). Everything else on the page is shared.
+const KINDS = {
+  email: {
+    title: 'Login with email ID',
+    api: '/api/auth/email-code', // backend/app/login_codes.py
+    field: 'email',
+    off: 'Login codes by email are not set up on this site.',
+    intro: (c) => `We’ll email you a ${c.digits}-digit code. No password needed, and if you’re new here it creates your account.`,
+    send: 'Email me a code',
+    enter: 'Enter the code sent to',
+    codeLabel: 'Login code',
+    resend: 'Send a new code',
+    other: 'Use another email',
+    clean: (typed) => typed.trim().toLowerCase(),
+  },
+  phone: {
+    title: 'Login with phone number',
+    api: '/api/auth/phone-code', // backend/app/phone_login.py
+    field: 'phone',
+    off: 'Logging in with a phone number is not set up on this site.',
+    intro: (c) => `We’ll text a ${c.digits}-digit OTP to your mobile number. No password needed, and if you’re new here it creates your account.`,
+    send: 'Send OTP',
+    enter: 'Enter the OTP sent to',
+    codeLabel: 'OTP',
+    resend: 'Resend OTP',
+    other: 'Use another number',
+    clean: (typed) => typed,
+  },
+}
+
+/** Ten digits from whatever was typed or pasted: "+91 98765 43210" and "098765 43210" both work. */
+function mobileDigits(typed) {
+  let digits = typed.replace(/\D/g, '')
+  if (digits.length > 10 && digits.startsWith('91')) digits = digits.slice(2)
+  else if (digits.length > 10 && digits.startsWith('0')) digits = digits.slice(1)
+  return digits.slice(0, 10)
+}
+
 /**
- * /login/code: log in with a one-time code sent by email (backend/app/login_codes.py).
- * Step one asks for the address and emails the code; step two takes the code. The first login
- * for an address makes its account, so this is also a way to sign up.
+ * Log in with a one-time code: step one asks where to send it (an email address, or a mobile
+ * number for an OTP by text), step two takes the code. The first login for an address or a
+ * number makes its account, so this is also a way to sign up.
  */
-export default function CodeLogin() {
+export default function CodeLogin({ kind = 'email' }) {
+  const words = KINDS[kind]
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const next = location.state?.from || '/'
-  const info = useApi('/api/auth/email-code')
+  const info = useApi(words.api)
 
-  const [email, setEmail] = useState(location.state?.email || '')
-  const [sentTo, setSentTo] = useState(null) // the address the newest code went to
+  const [typed, setTyped] = useState((kind === 'email' && location.state?.email) || '')
+  const [sentTo, setSentTo] = useState(null) // where the newest code went: { value, shown }
   const [code, setCode] = useState('')
   const [wait, setWait] = useState(0) // seconds until another code can be asked for
   const [error, setError] = useState(null)
@@ -36,9 +76,9 @@ export default function CodeLogin() {
     setError(null)
     setMessage(null)
     try {
-      const address = email.trim().toLowerCase()
-      const sent = await api('/api/auth/email-code/start', { method: 'POST', body: { email: address } })
-      setSentTo(address)
+      const value = words.clean(typed)
+      const sent = await api(`${words.api}/start`, { method: 'POST', body: { [words.field]: value } })
+      setSentTo({ value, shown: sent.phone || value })
       setCode('')
       setMessage(sent.message)
       setWait(info.data.resend_seconds)
@@ -55,8 +95,8 @@ export default function CodeLogin() {
     setError(null)
     setMessage(null)
     try {
-      const { notice, ...session } = await api('/api/auth/email-code/verify', {
-        method: 'POST', body: { email: sentTo, code },
+      const { notice, ...session } = await api(`${words.api}/verify`, {
+        method: 'POST', body: { [words.field]: sentTo.value, code },
       })
       signIn('customer', session)
       navigate(next, { replace: true, state: notice ? { notice } : undefined })
@@ -70,33 +110,42 @@ export default function CodeLogin() {
 
   return (
     <div className="auth-box card">
-      <h3>Login with email ID</h3>
+      <h3>{words.title}</h3>
       <Loader state={info}>
         {(codes) => !codes.enabled ? (
-          <p className="muted">Login codes by email are not set up on this site.</p>
+          <p className="muted">{words.off}</p>
         ) : (
           <>
             <Alert onClose={() => setError(null)}>{error}</Alert>
             <Alert kind="success" onClose={() => setMessage(null)}>{message}</Alert>
             {sentTo === null ? (
               <form onSubmit={sendCode}>
-                <p className="muted">
-                  We’ll email you a {codes.digits}-digit code. No password needed, and if you’re new here it
-                  creates your account.
-                </p>
-                <Field label="Email">
-                  <input type="email" autoComplete="email" required autoFocus maxLength={100} value={email}
-                    onChange={(e) => setEmail(e.target.value)} />
-                </Field>
-                <button className="button button-wide" disabled={busy}>{busy ? 'Sending…' : 'Email me a code'}</button>
+                <p className="muted">{words.intro(codes)}</p>
+                {kind === 'phone' ? (
+                  <Field label="Mobile number">
+                    <span className="phone-input">
+                      <span className="phone-prefix" aria-hidden="true">{codes.country_code}</span>
+                      <input type="tel" inputMode="numeric" autoComplete="tel-national" required autoFocus
+                        pattern="[6-9][0-9]{9}" title="A 10-digit mobile number, starting with 6, 7, 8 or 9" placeholder="98765 43210"
+                        aria-label={`Mobile number, without ${codes.country_code}`}
+                        value={typed} onChange={(e) => setTyped(mobileDigits(e.target.value))} />
+                    </span>
+                  </Field>
+                ) : (
+                  <Field label="Email">
+                    <input type="email" autoComplete="email" required autoFocus maxLength={100} value={typed}
+                      onChange={(e) => setTyped(e.target.value)} />
+                  </Field>
+                )}
+                <button className="button button-wide" disabled={busy}>{busy ? 'Sending…' : words.send}</button>
               </form>
             ) : (
               <form onSubmit={logIn}>
                 <p className="muted">
-                  Enter the code sent to <strong>{sentTo}</strong>. It works once and expires
+                  {words.enter} <strong>{sentTo.shown}</strong>. It works once and expires
                   in {codes.minutes} minutes.
                 </p>
-                <Field label="Login code">
+                <Field label={words.codeLabel}>
                   <input className="code-input" required autoFocus inputMode="numeric" autoComplete="one-time-code"
                     pattern={`[0-9]{${codes.digits}}`} maxLength={codes.digits} title={`${codes.digits} digits`}
                     placeholder={'•'.repeat(codes.digits)} value={code}
@@ -107,11 +156,11 @@ export default function CodeLogin() {
                 </button>
                 <p className="small code-actions">
                   <button type="button" className="link-button" disabled={busy || wait > 0} onClick={() => sendCode()}>
-                    {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+                    {wait > 0 ? `${words.resend} in ${wait}s` : words.resend}
                   </button>
                   <button type="button" className="link-button"
                     onClick={() => { setSentTo(null); setCode(''); setError(null); setMessage(null) }}>
-                    Use another email
+                    {words.other}
                   </button>
                 </p>
               </form>

@@ -23,6 +23,12 @@ os.environ["SMTP_PASSWORD"] = "test-app-password"
 os.environ["SMTP_FROM"] = ""
 os.environ["SITE_NAME"] = "Movie Booking"
 os.environ["EMAIL_CODES_IN_LOG"] = ""
+# Phone login is off unless a test switches it on (test_phone_login.py stands in for Twilio).
+os.environ["TWILIO_ACCOUNT_SID"] = ""
+os.environ["TWILIO_AUTH_TOKEN"] = ""
+os.environ["TWILIO_VERIFY_SERVICE_SID"] = ""
+os.environ["TWILIO_VERIFY_URL"] = "https://verify.twilio.com/v2"
+os.environ["SMS_CODES_IN_LOG"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
