@@ -34,6 +34,8 @@ img { max-width: 100%; }
 .empty { padding: 32px; text-align: center; color: var(--muted); background: var(--surface); border-radius: var(--radius); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
 .row > .field { flex: 1 1 160px; }
+.row-top { align-items: flex-start; }  /* fields of different heights line up at the label */
+.field select + input { margin-top: 6px; }
 .heading-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .section-title { border-bottom: 2px solid var(--brand); padding-bottom: 6px; }
 
