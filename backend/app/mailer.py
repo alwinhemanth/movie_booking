@@ -28,8 +28,9 @@ def delivery() -> str | None:
     return None
 
 
-def send(to: str, subject: str, body: str) -> None:
-    """Send a plain-text email. Raises MailError if it did not go out."""
+def send(to: str, subject: str, body: str, html: str | None = None) -> None:
+    """Send an email: plain text, and an HTML version of the same if one is given (the reader's
+    email program shows whichever it prefers). Raises MailError if it did not go out."""
     mode = delivery()
     if mode is None:
         raise MailError("no email account is set up")
@@ -39,6 +40,8 @@ def send(to: str, subject: str, body: str) -> None:
         message["To"] = to
         message["Subject"] = subject
         message.set_content(body)
+        if html is not None:
+            message.add_alternative(html, subtype="html")  # after the text: the last version is preferred
     except ValueError as exc:  # a line break in an address or the subject
         raise MailError(f"not a sendable email: {exc}") from exc
 

@@ -210,6 +210,11 @@ For another mail service, also set `SMTP_HOST` and `SMTP_PORT` (and `SMTP_SECURI
 port 465). To try the flow without an email account, set `EMAIL_CODES_IN_LOG=1`: the emails are
 then written to the backend's log instead of being sent. That is for development only.
 
+The email is written in [backend/app/emails.py](backend/app/emails.py). It goes out as HTML in
+the site's colours, with the code in large type, together with a plain-text version for email
+programs that do not show HTML. It has no images or links, so nothing in it can be blocked and
+there is nowhere a link could lead.
+
 ### What keeps a code safe
 
 The rules are in [backend/app/login_codes.py](backend/app/login_codes.py).
