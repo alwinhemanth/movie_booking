@@ -12,7 +12,7 @@ from ..schemas import ScreenIn, ShowIn, ShowRunningIn, ShowTimeIn
 from ..security import Principal, require_theatre
 from ..services import clean_video_url, movie_out, show_out, shows_in_theatre_query, theatre_detail_out
 from ..uploads import save_image
-from ..venue import add_screen, add_show_time, get_theatre
+from ..venue import add_screen, add_show_time, get_theatre, update_screen
 
 router = APIRouter(prefix="/api/theatre", tags=["theatre"])
 
@@ -34,6 +34,12 @@ def my_theatre(p: Principal = Depends(require_theatre), db: Session = Depends(ge
 @router.post("/screens", status_code=201)
 def create_screen(data: ScreenIn, p: Principal = Depends(require_theatre), db: Session = Depends(get_db)):
     return add_screen(db, p.user_id, data)
+
+
+@router.put("/screens/{screen_id}")
+def edit_screen(screen_id: int, data: ScreenIn, p: Principal = Depends(require_theatre),
+                db: Session = Depends(get_db)):
+    return update_screen(db, screen_id, data, theatre_id=p.user_id)
 
 
 @router.post("/screens/{screen_id}/show-times", status_code=201)

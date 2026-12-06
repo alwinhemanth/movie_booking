@@ -67,10 +67,72 @@ class SectionIn(BaseModel):
         return self
 
 
+class CategoryIn(BaseModel):
+    """A price category of a free-form layout, e.g. Recliner at ₹400."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    price: int = Field(ge=1, le=100000)
+
+
+class LayoutSeatIn(BaseModel):
+    number: int = Field(ge=1, le=99)  # the seat's number in its row, as printed on the ticket
+    col: int = Field(ge=1, le=60)  # position across the hall; unused columns are aisles and gaps
+    category: int = Field(ge=0)  # index into LayoutIn.categories
+
+
+class LayoutRowIn(BaseModel):
+    label: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9]{1,2}$")]
+    index: int = Field(ge=0, le=59)  # position from the back of the hall; skipped numbers are walkways
+    seats: list[LayoutSeatIn] = Field(min_length=1, max_length=60)
+
+
+MAX_LAYOUT_SEATS = 1500
+
+
+class LayoutIn(BaseModel):
+    """A screen drawn seat by seat: any shape, with a price category per seat.
+    Rows are listed from the back of the hall to the front."""
+
+    categories: list[CategoryIn] = Field(min_length=1, max_length=8)
+    rows: list[LayoutRowIn] = Field(min_length=1, max_length=40)
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        names = [c.name.casefold() for c in self.categories]
+        if len(set(names)) != len(names):
+            raise ValueError("each price category needs a different name")
+        labels = [r.label for r in self.rows]
+        if len(set(labels)) != len(labels):
+            repeated = sorted({label for label in labels if labels.count(label) > 1})
+            raise ValueError(f"row labels must be different (repeated: {', '.join(repeated)})")
+        if any(a.index >= b.index for a, b in zip(self.rows, self.rows[1:])):
+            raise ValueError("rows must be listed from the back of the hall to the front")
+        for row in self.rows:
+            if len({s.number for s in row.seats}) != len(row.seats):
+                raise ValueError(f"row {row.label} has two seats with the same number")
+            if len({s.col for s in row.seats}) != len(row.seats):
+                raise ValueError(f"row {row.label} has two seats in the same position")
+            if any(s.category >= len(self.categories) for s in row.seats):
+                raise ValueError(f"row {row.label} has a seat in a price category that is not listed")
+        if sum(len(r.seats) for r in self.rows) > MAX_LAYOUT_SEATS:
+            raise ValueError(f"a screen can have at most {MAX_LAYOUT_SEATS} seats")
+        return self
+
+
 class ScreenIn(BaseModel):
+    """A screen's name and seats, given either as `sections` (regular blocks of rows) or as a
+    free-form `layout`."""
+
     screen_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=110)]
     # Listed from the back of the hall (usually the costliest) to the front.
-    sections: list[SectionIn] = Field(min_length=1, max_length=8)
+    sections: list[SectionIn] | None = Field(default=None, min_length=1, max_length=8)
+    layout: LayoutIn | None = None
+
+    @model_validator(mode="after")
+    def _one_kind_of_layout(self):
+        if (self.sections is None) == (self.layout is None):
+            raise ValueError("give either sections or a layout")
+        return self
 
 
 class ShowTimeIn(BaseModel):

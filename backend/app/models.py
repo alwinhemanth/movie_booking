@@ -5,7 +5,7 @@ data imports one-to-one. Foreign keys are added; passwords are bcrypt hashes.
 """
 from datetime import date, time
 
-from sqlalchemy import Date, ForeignKey, Integer, String, Time, UniqueConstraint
+from sqlalchemy import Date, ForeignKey, Integer, String, Time, UniqueConstraint, and_
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -84,13 +84,25 @@ class Screen(Base):
 
     theatre: Mapped[Theatre] = relationship(back_populates="screens")
     show_times: Mapped[list["ShowTime"]] = relationship(back_populates="screen", order_by="ShowTime.start_time")
-    seat_layout: Mapped[list["Seat"]] = relationship(back_populates="screen",
-                                                     order_by=lambda: [Seat.row_index, Seat.col])
+    # The seats in the hall today. Seats that were removed from the layout are left out.
+    seat_layout: Mapped[list["Seat"]] = relationship(
+        primaryjoin=lambda: and_(Seat.screen_id == Screen.screen_id, Seat.section_order != REMOVED_SEAT),
+        order_by=lambda: [Seat.row_index, Seat.col], viewonly=True)
+
+
+# Seat.section_order of a seat that was taken out of its screen's layout. The row is kept
+# because old bookings still point at it; it is never shown or sold again unless a later
+# layout brings the same seat label back.
+REMOVED_SEAT = -1
 
 
 class Seat(Base):
     """One physical seat. Rows are numbered from the back (row_index 0) to the front;
-    the front row is labelled A. `col` is the position in the row, counting aisle gaps."""
+    the front row is usually labelled A. `col` is the position in the row, counting aisle gaps.
+
+    `section` and `price` are the seat's price category. `section_order` groups seats into
+    blocks that are drawn one below the other, each centred: screens built from sections have
+    one block per section, screens drawn in the layout designer have a single block (0)."""
 
     __tablename__ = "tbl_seats"
     __table_args__ = (UniqueConstraint("screen_id", "row_label", "number"),)
@@ -104,8 +116,6 @@ class Seat(Base):
     row_index: Mapped[int] = mapped_column(Integer)
     number: Mapped[int] = mapped_column(Integer)
     col: Mapped[int] = mapped_column(Integer)
-
-    screen: Mapped[Screen] = relationship(back_populates="seat_layout")
 
     @property
     def label(self) -> str:

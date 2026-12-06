@@ -12,6 +12,10 @@ export default function TheatreDetail() {
     await api(`/api/admin/theatres/${theatreId}/screens`, { portal: 'admin', method: 'POST', body })
     theatre.reload()
   }
+  const updateScreen = async (screenId, body) => {
+    await api(`/api/admin/screens/${screenId}`, { portal: 'admin', method: 'PUT', body })
+    theatre.reload()
+  }
   const addShowTime = async (screenId, body) => {
     await api(`/api/admin/screens/${screenId}/show-times`, { portal: 'admin', method: 'POST', body })
     theatre.reload()
@@ -33,7 +37,8 @@ export default function TheatreDetail() {
               </tbody>
             </table>
             <h3>Screens</h3>
-            <ScreensManager screens={t.screens} onAddScreen={addScreen} onAddShowTime={addShowTime} />
+            <ScreensManager screens={t.screens} onAddScreen={addScreen} onUpdateScreen={updateScreen}
+              onAddShowTime={addShowTime} />
           </>
         )}
       </Loader>
