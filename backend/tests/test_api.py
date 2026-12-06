@@ -52,6 +52,25 @@ def test_a_seat_cannot_be_sold_twice(client, venue):
     assert book(client, second, venue["show_id"], other_day, "A3").status_code == 201
 
 
+def test_saved_screens_come_with_their_seat_layout(client, venue, admin_token):
+    """The admin and theatre screen lists carry every seat, for the layout preview."""
+    def rows(screen):
+        return [(sec["name"], sec["price"], row["label"], [(s["number"], s["col"]) for s in row["seats"]])
+                for sec in screen["layout"] for row in sec["rows"]]
+
+    made = client.post(f"/api/admin/theatres/{venue['theatre_id']}/screens", headers=auth(admin_token), json={
+        "screen_name": "Preview", "sections": [
+            {"name": "Gold", "price": 300, "rows": 1, "seats_per_row": 2},
+            {"name": "Silver", "price": 100, "rows": 1, "seats_per_row": 3, "aisles": [1]}]}).json()
+    expected = [("Gold", 300, "B", [(1, 1), (2, 2)]), ("Silver", 100, "A", [(1, 1), (2, 3), (3, 4)])]
+    assert rows(made) == expected
+
+    for url, token in ((f"/api/admin/theatres/{venue['theatre_id']}", admin_token),
+                       ("/api/theatre/me", venue["theatre_token"])):
+        screens = client.get(url, headers=auth(token)).json()["screens"]
+        assert rows(next(s for s in screens if s["screen_name"] == "Preview")) == expected
+
+
 def test_seats_must_belong_to_the_show_screen(client, venue, admin_token):
     token = register(client)
     other = client.post(f"/api/admin/theatres/{venue['theatre_id']}/screens", headers=auth(admin_token), json={
