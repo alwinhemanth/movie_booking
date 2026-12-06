@@ -5,12 +5,14 @@ import SiteLayout from './components/SiteLayout.jsx'
 import PanelLogin from './pages/PanelLogin.jsx'
 
 import Booking from './pages/customer/Booking.jsx'
+import CodeLogin from './pages/customer/CodeLogin.jsx'
 import Contact from './pages/customer/Contact.jsx'
 import Home from './pages/customer/Home.jsx'
 import Login from './pages/customer/Login.jsx'
 import MovieDetail from './pages/customer/MovieDetail.jsx'
 import Movies from './pages/customer/Movies.jsx'
 import MyBookings from './pages/customer/MyBookings.jsx'
+import OAuthCallback from './pages/customer/OAuthCallback.jsx'
 import Register from './pages/customer/Register.jsx'
 import Ticket from './pages/customer/Ticket.jsx'
 
@@ -47,6 +49,10 @@ export default function App() {
         <Route path="movies" element={<Movies />} />
         <Route path="movies/:movieId" element={<MovieDetail />} />
         <Route path="login" element={<Login />} />
+        <Route path="login/callback" element={<OAuthCallback />} />
+        {/* The keys keep what was typed on one from carrying over to the other. */}
+        <Route path="login/code" element={<CodeLogin key="email" kind="email" />} />
+        <Route path="login/phone" element={<CodeLogin key="phone" kind="phone" />} />
         <Route path="register" element={<Register />} />
         <Route path="contact" element={<Contact />} />
         <Route path="book/:showId" element={customer(<Booking />)} />

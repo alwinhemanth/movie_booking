@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..config import DEMO_OTP, today
 from ..database import get_db
-from ..models import Booking, BookingSeat, BookingStatus, Screen, Seat
+from ..models import REMOVED_SEAT, Booking, BookingSeat, BookingStatus, Screen, Seat
 from ..schemas import BookingIn
 from ..seating import taken_seat_ids
 from ..security import Principal, require_customer
@@ -48,7 +48,8 @@ def create_booking(data: BookingIn, principal: Principal = Depends(require_custo
     seat_ids = set(data.seat_ids)
     screen_id = show.show_time.screen_id
     seats = db.scalars(
-        select(Seat).where(Seat.seat_id.in_(seat_ids), Seat.screen_id == screen_id)
+        select(Seat).where(Seat.seat_id.in_(seat_ids), Seat.screen_id == screen_id,
+                           Seat.section_order != REMOVED_SEAT)  # not a seat taken out of the layout
         .order_by(Seat.row_index, Seat.col)
     ).all()
     if len(seats) != len(seat_ids):

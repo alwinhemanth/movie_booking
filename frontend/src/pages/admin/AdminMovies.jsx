@@ -35,6 +35,20 @@ export default function AdminMovies() {
     }
   }
 
+  const saveTrailer = async (m, e) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    try {
+      await api(`/api/admin/movies/${m.movie_id}/trailer`, { portal: 'admin', method: 'PUT', form })
+      setStatus({ ok: form.get('video_url').trim()
+        ? `Trailer link saved for “${m.movie_name}”`
+        : `Trailer link cleared for “${m.movie_name}”; the site will search YouTube instead` })
+      movies.reload()
+    } catch (err) {
+      setStatus({ error: err.message })
+    }
+  }
+
   return (
     <section>
       <h2>Movies</h2>
@@ -49,6 +63,13 @@ export default function AdminMovies() {
                 <div className="grow">
                   <strong>{m.movie_name}</strong>
                   <div className="small muted">{m.cast} · {formatDate(m.release_date)}</div>
+                  {/* key: the field resets to the saved value after each reload */}
+                  <form key={m.video_url} className="trailer-form" onSubmit={(e) => saveTrailer(m, e)}>
+                    <input name="video_url" type="url" maxLength={200} defaultValue={m.video_url}
+                      aria-label={`Trailer link for ${m.movie_name}`}
+                      placeholder="Trailer link, e.g. https://www.youtube.com/watch?v=… (empty = YouTube search)" />
+                    <button type="submit" className="button button-small button-ghost">Save link</button>
+                  </form>
                 </div>
                 <label className="button button-small button-ghost file-button">
                   {uploading === m.movie_id ? 'Uploading…' : 'Change poster'}

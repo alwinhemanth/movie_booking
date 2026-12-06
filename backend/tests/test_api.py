@@ -52,6 +52,25 @@ def test_a_seat_cannot_be_sold_twice(client, venue):
     assert book(client, second, venue["show_id"], other_day, "A3").status_code == 201
 
 
+def test_saved_screens_come_with_their_seat_layout(client, venue, admin_token):
+    """The admin and theatre screen lists carry every seat, for the layout preview."""
+    def rows(screen):
+        return [(sec["name"], sec["price"], row["label"], [(s["number"], s["col"]) for s in row["seats"]])
+                for sec in screen["layout"] for row in sec["rows"]]
+
+    made = client.post(f"/api/admin/theatres/{venue['theatre_id']}/screens", headers=auth(admin_token), json={
+        "screen_name": "Preview", "sections": [
+            {"name": "Gold", "price": 300, "rows": 1, "seats_per_row": 2},
+            {"name": "Silver", "price": 100, "rows": 1, "seats_per_row": 3, "aisles": [1]}]}).json()
+    expected = [("Gold", 300, "B", [(1, 1), (2, 2)]), ("Silver", 100, "A", [(1, 1), (2, 3), (3, 4)])]
+    assert rows(made) == expected
+
+    for url, token in ((f"/api/admin/theatres/{venue['theatre_id']}", admin_token),
+                       ("/api/theatre/me", venue["theatre_token"])):
+        screens = client.get(url, headers=auth(token)).json()["screens"]
+        assert rows(next(s for s in screens if s["screen_name"] == "Preview")) == expected
+
+
 def test_seats_must_belong_to_the_show_screen(client, venue, admin_token):
     token = register(client)
     other = client.post(f"/api/admin/theatres/{venue['theatre_id']}/screens", headers=auth(admin_token), json={
@@ -163,6 +182,20 @@ def test_register_rejects_duplicate_email_and_contact_saves(client, admin_token)
     assert client.post("/api/contact", json={"name": "A", "email": "a@b.co", "mobile": "9876543210",
                                              "subject": "Hello"}).status_code == 201
     assert client.get("/api/admin/messages", headers=auth(admin_token)).json()[0]["subject"] == "Hello"
+
+
+def test_admin_can_set_and_clear_a_trailer_link(client, venue, admin_token):
+    url = f"/api/admin/movies/{venue['movie_id']}/trailer"
+    link = "https://www.youtube.com/watch?v=abc123"
+    r = client.put(url, headers=auth(admin_token), data={"video_url": f"  {link} "})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/movies/{venue['movie_id']}").json()["video_url"] == link
+    for bad in ("javascript:alert(1)", "www.youtube.com/watch?v=x"):  # only http(s) links
+        assert client.put(url, headers=auth(admin_token), data={"video_url": bad}).status_code == 422
+    assert client.put(url, headers=auth(admin_token), data={"video_url": ""}).json()["video_url"] == ""
+    assert client.put(url, headers=auth(venue["theatre_token"]), data={"video_url": link}).status_code == 403
+    assert client.put("/api/admin/movies/999999/trailer", headers=auth(admin_token),
+                      data={"video_url": link}).status_code == 404
 
 
 def test_admin_can_replace_a_poster(client, venue, admin_token):

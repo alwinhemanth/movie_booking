@@ -10,9 +10,9 @@ from ..database import get_db
 from ..models import Contact, Login, Movie, MovieStatus, News, Show, ShowStatus, Theatre, UserType
 from ..schemas import ScreenIn, ShowTimeIn, TheatreIn
 from ..security import hash_password, require_admin
-from ..services import movie_out, news_out, theatre_detail_out, theatre_out
+from ..services import clean_video_url, movie_out, news_out, theatre_detail_out, theatre_out
 from ..uploads import save_image
-from ..venue import add_screen, add_show_time, get_theatre
+from ..venue import add_screen, add_show_time, get_theatre, update_screen
 
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -32,6 +32,18 @@ def replace_poster(movie_id: int, image: UploadFile = File(...), db: Session = D
     if movie is None or movie.status != MovieStatus.ACTIVE:
         raise HTTPException(404, "Movie not found")
     movie.image = save_image(image, "images")
+    db.commit()
+    return movie_out(movie)
+
+
+@router.put("/movies/{movie_id}/trailer")
+def set_trailer(movie_id: int, video_url: str = Form("", max_length=200), db: Session = Depends(get_db)):
+    """Set or change a movie's trailer link. An empty link clears it (the site then falls back to
+    a YouTube search for the trailer)."""
+    movie = db.get(Movie, movie_id)
+    if movie is None or movie.status != MovieStatus.ACTIVE:
+        raise HTTPException(404, "Movie not found")
+    movie.video_url = clean_video_url(video_url)
     db.commit()
     return movie_out(movie)
 
@@ -89,6 +101,11 @@ def theatre_detail(theatre_id: int, db: Session = Depends(get_db)):
 @router.post("/theatres/{theatre_id}/screens", status_code=201)
 def create_screen(theatre_id: int, data: ScreenIn, db: Session = Depends(get_db)):
     return add_screen(db, theatre_id, data)
+
+
+@router.put("/screens/{screen_id}")
+def edit_screen(screen_id: int, data: ScreenIn, db: Session = Depends(get_db)):
+    return update_screen(db, screen_id, data)
 
 
 @router.post("/screens/{screen_id}/show-times", status_code=201)

@@ -9,6 +9,10 @@ export default function Screens() {
     await api('/api/theatre/screens', { portal: 'theatre', method: 'POST', body })
     theatre.reload()
   }
+  const updateScreen = async (screenId, body) => {
+    await api(`/api/theatre/screens/${screenId}`, { portal: 'theatre', method: 'PUT', body })
+    theatre.reload()
+  }
   const addShowTime = async (screenId, body) => {
     await api(`/api/theatre/screens/${screenId}/show-times`, { portal: 'theatre', method: 'POST', body })
     theatre.reload()
@@ -18,7 +22,10 @@ export default function Screens() {
     <section>
       <h2>Screens & show times</h2>
       <Loader state={theatre}>
-        {(t) => <ScreensManager screens={t.screens} onAddScreen={addScreen} onAddShowTime={addShowTime} />}
+        {(t) => (
+          <ScreensManager screens={t.screens} onAddScreen={addScreen} onUpdateScreen={updateScreen}
+            onAddShowTime={addShowTime} />
+        )}
       </Loader>
     </section>
   )

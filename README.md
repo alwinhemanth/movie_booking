@@ -20,6 +20,11 @@ booking/
 │   │   ├── services.py     shared queries and response shapes
 │   │   ├── venue.py        screens and show times (shared by admin and theatre)
 │   │   ├── security.py     bcrypt passwords, JWT tokens, role checks
+│   │   ├── oauth.py        sign in with Google (OAuth 2.1 with PKCE)
+│   │   ├── login_codes.py  one-time login codes: the rules for email and phone
+│   │   ├── phone_login.py  log in with a phone number and an OTP by text
+│   │   ├── mailer.py       sending email over SMTP
+│   │   ├── remote.py       asking other services over HTTPS (Google, Twilio)
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
 │   │   ├── import_php_dump.py   imports legacy/db_movie.sql
@@ -94,12 +99,20 @@ Customers pick **specific seats** on a seat map. The map shows price sections, a
 seats and the screen position, and lets customers switch show times and dates. They can book
 up to 10 seats at a time, and the price is the sum of the chosen seats.
 
-- **Screen layouts.** In *Screens & times* (admin or theatre), a screen is made of **sections**
-  listed from the back of the hall to the front. Each section has a name, a price, a number of
-  rows, seats per row, and the seat numbers that are followed by an aisle. For example: Recliner
-  ₹700, 1 row × 14, aisles after 2, 4, 7, 10, 12; then Premium ₹280, 7 rows × 20, aisles
-  after 3, 14. The front row is labelled A. The form shows a live preview of the layout.
-  A layout can't be changed after the screen is saved.
+- **Screen layouts.** In *Screens & times* (admin or theatre), a screen is drawn in the **layout
+  designer**: name the price categories (for example Recliner ₹700 and Premium ₹280), pick one,
+  then click or drag on a grid to place its seats. Empty cells are aisles and gaps, and an empty
+  row is a walkway, so a hall can have any shape, and seats in one row can have different prices.
+  Rows are lettered from the screen (the front row is A) unless a row is given its own label;
+  seats are numbered from the left.
+- **Editing a saved screen.** *View seat layout* shows a screen's seats and *Edit layout* opens
+  it in the designer. A seat is the same seat while its label (row and number) stays the same:
+  it can be moved or repriced, and existing bookings keep the price they paid. A seat with a
+  booking for today or later can't be removed or relabelled. A removed seat that old bookings
+  point at is kept in the database but is never shown or sold again.
+- **The API also accepts sections** (`sections` in place of `layout`): regular blocks of rows,
+  listed from the back of the hall to the front, each with a name, a price, a number of rows,
+  seats per row, and the seat numbers that are followed by an aisle.
 - **Screens from the PHP data** only had a seat count and one price. On startup and on import,
   each one gets a single "Standard" section with the same capacity and price.
 - **No double selling.** A seat is held per show and date by a row in `tbl_booking_seats`, and
@@ -111,6 +124,165 @@ up to 10 seats at a time, and the price is the sum of the chosen seats.
 
 The payment step is a **simulation**, as it was in PHP. Card details never leave the browser.
 The OTP that approves a payment is `123456` (set it with `DEMO_OTP`).
+
+## Sign in with Google (OAuth 2.1)
+
+Customers can sign in with their Google account from the login and register pages. The button
+appears once a Google client ID and secret are set; until then the site works as before.
+Admin and theatre logins stay password-only.
+
+### Set it up
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), pick or create a project,
+   and go to **Google Auth Platform**. The first time, it asks for an app name and a support
+   email.
+2. Under **Audience**, add the Google accounts that should be able to sign in as **Test users**.
+   This is needed while the app's publishing status is "Testing".
+3. Under **Clients**, choose **Create client**, then **Web application**. Under **Authorized
+   redirect URIs**, add the site's callback page for every address the site is opened at:
+   `http://localhost:5173/login/callback` for development and
+   `http://localhost:8000/login/callback` for the one-server setup. A live site needs its own,
+   with https: `https://your-site/login/callback`.
+4. Copy `backend/.env.example` to `backend/.env` and paste in the client ID and the client
+   secret. Google shows the secret only once. `backend/.env` is never committed.
+5. Restart the backend. The login page now shows **Continue with Google**.
+
+Open the site at exactly the address you registered: `localhost` and `127.0.0.1` count as
+different addresses. Google can take a few minutes to apply a new redirect URI.
+
+### How it works
+
+It is the OAuth 2.1 authorization code flow with PKCE, with OpenID Connect on top to learn who
+signed in. The browser's half is [frontend/src/oauth.js](frontend/src/oauth.js) and the server's
+half is [backend/app/oauth.py](backend/app/oauth.py).
+
+1. The login page makes a random `state`, `nonce` and PKCE code verifier, keeps them in the
+   browser tab, and sends the browser to Google with the verifier's SHA-256 hash.
+2. Google sends the browser back to `/login/callback` with a one-time code.
+3. That page checks `state`, then posts the code and the verifier to the backend. The backend
+   trades them for Google's ID token, server to server and with the client secret, and checks
+   the token: signature (against Google's published keys), issuer, audience, expiry, age and
+   `nonce`. Then it logs the customer in with the site's own token, as a password login does.
+
+What OAuth 2.1 asks for, and where it is done:
+
+- **PKCE on every sign-in**, with S256. A provider that does not offer it is refused.
+- **Exact redirect addresses.** The backend only accepts the addresses in `OAUTH_REDIRECT_URIS`.
+- **No implicit flow and no password grant.** Only `response_type=code` is ever requested.
+- **No tokens in addresses.** Google's tokens never reach the browser, and the site's own token
+  is returned in the body of a POST.
+
+### Accounts
+
+- The first sign-in creates a customer account from the Google name and email. The email must be
+  verified by Google. Google does not share a phone number, age or gender, so those stay empty,
+  and a theatre's ticket list shows no phone number for these customers.
+- A person is recognised by Google's ID for them, not by their email, so a changed email is
+  still the same account.
+- If the email already belongs to an account, Google sign-in joins it only when the address is
+  already proven to be its owner's (see "Accounts and proven addresses" below). For an account
+  that was registered with a password and never proven, the sign-in is refused: the site does
+  not verify emails when someone registers, so a matching email does not show who owns it.
+- An account made with Google has no password, and its email cannot be registered with a
+  password later.
+
+### Another provider
+
+Any OpenID Connect provider that offers PKCE works in place of Google: set `OAUTH_ISSUER` to its
+issuer address and `OAUTH_PROVIDER_NAME` to the name for the button.
+
+## Log in with a code by email
+
+Customers can log in without a password: the login and register pages offer **Login with email
+ID**. They enter their email address, the site emails them a 6-digit code, and entering the
+code logs them in. The first login for an address makes its account, so it is also a way to
+sign up. The option appears once the site has an email account to send from.
+
+### Set it up
+
+The site sends the codes from an ordinary email account over SMTP. With Gmail:
+
+1. Turn on 2-Step Verification for the Google account, then create an **app password** at
+   https://myaccount.google.com/apppasswords.
+2. In `backend/.env`, set `SMTP_USERNAME` to the Gmail address and `SMTP_PASSWORD` to the app
+   password (not the account's own password).
+3. Restart the backend.
+
+For another mail service, also set `SMTP_HOST` and `SMTP_PORT` (and `SMTP_SECURITY=ssl` for
+port 465). To try the flow without an email account, set `EMAIL_CODES_IN_LOG=1`: the emails are
+then written to the backend's log instead of being sent. That is for development only.
+
+The email is written in [backend/app/emails.py](backend/app/emails.py). It goes out as HTML in
+the site's colours, with the code in large type, together with a plain-text version for email
+programs that do not show HTML. It has no images or links, so nothing in it can be blocked and
+there is nowhere a link could lead.
+
+### What keeps a code safe
+
+The rules are in [backend/app/login_codes.py](backend/app/login_codes.py).
+
+- A code works once, for 10 minutes, and only the newest code for an address counts.
+- After 5 wrong tries a code is dead, so guessing gets five chances in a million.
+- An address can be sent one code a minute and 10 unused codes a day, and the whole site 100
+  unused codes an hour, so the site cannot be used to flood somebody's mailbox.
+- Only a keyed hash of a code is stored, and the code never appears in an address.
+- The answer to "email me a code" is the same whether or not the address has an account.
+
+### Accounts and proven addresses
+
+An address is **proven** once its owner has logged in with a code sent to it, or made the
+account by signing in with Google. Registering with a password proves nothing, because the
+site does not check that the address is real.
+
+- A code logs its owner into the account with that address, whichever way the account was made.
+- The first time a code proves the address of an account that was registered with a password,
+  that password is switched off and the customer is told. Whoever set it had never shown the
+  address was theirs, so it cannot be trusted. From then on the account uses codes or Google.
+- Google sign-in joins an existing account only when its address is already proven. For an
+  unproven password account it is refused, and the person is told to use their password or a
+  code.
+- An address that belongs to a theatre or admin login cannot be used for a customer account.
+
+## Log in with a phone number
+
+Customers can log in with their mobile number: the login and register pages offer **Login with
+phone number**. They enter the number, an OTP is texted to it, and entering the OTP logs them
+in. The first login for a number makes its account. The option appears once the site has an SMS
+service to send from.
+
+Texts cost money, so this needs an account with an SMS service. The site uses
+[Twilio Verify](https://www.twilio.com/docs/verify), which makes the OTP, texts it and checks it.
+
+### Set it up
+
+1. Create a Twilio account and verify your own mobile number when it asks. A trial account can
+   text only numbers that are verified in the Twilio console.
+2. In the Twilio console, open **Verify**, then **Services**, and create a service. Its name
+   appears in the text message. Keep the code length at 6 digits. Copy the **Service SID**
+   (it starts with `VA`).
+3. From the console's home page, copy the **Account SID** (it starts with `AC`) and the
+   **Auth Token**.
+4. In `backend/.env`, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
+   `TWILIO_VERIFY_SERVICE_SID`, then restart the backend.
+
+To try the flow without an SMS service, set `SMS_CODES_IN_LOG=1`: the site then makes the OTP
+itself and writes it to the backend's log instead of texting it. That is for development only.
+
+### Rules
+
+The code is in [backend/app/phone_login.py](backend/app/phone_login.py).
+
+- **Indian mobile numbers only**: ten digits starting with 6 to 9, typed with or without `+91`.
+  Texts to other countries cost more, and making sites text far-away numbers is a known fraud.
+- **Limits before anything is sent**: one text a minute and 5 unused OTPs a day for a number,
+  and 50 unused an hour for the whole site. Texts that led to a login are not counted.
+- **The OTP** works once, lasts 10 minutes and allows 5 tries. With Twilio these are Twilio's
+  rules; in development mode the site applies the same ones itself. Twilio is only asked to
+  check an OTP for a number the site texted in the last ten minutes.
+- **Accounts**: a number's account is its own account, named "Guest" and the number's last four
+  digits, and is separate from accounts that log in with an email address or Google. The
+  contact number a customer types when registering with a password is never a way in: nobody
+  checked it, and several accounts may share it.
 
 ## Run it as one server (production-style)
 
@@ -136,6 +308,19 @@ http://localhost:8000.
 | `APP_TIMEZONE`        | `Asia/Kolkata`                   | Used for "today" and show cut-off times |
 | `MEDIA_DIR`           | `backend/media`                  | Where uploaded images are stored |
 | `CORS_ORIGINS`        | `http://localhost:5173`          | Comma-separated, for running the frontend elsewhere |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | empty         | Switch on "Continue with Google" (see above). Both are needed. |
+| `OAUTH_REDIRECT_URIS` | `http://localhost:5173/login/callback`, `http://localhost:8000/login/callback` | Comma-separated. The site's `/login/callback` page at every address the site is opened at |
+| `OAUTH_ISSUER`, `OAUTH_PROVIDER_NAME` | `https://accounts.google.com`, `Google` | For an OpenID Connect provider other than Google |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | empty                 | Switch on "Login with email ID": the email account the login codes are sent from. Both are needed |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `smtp.gmail.com`, `587`, `starttls` | The mail server. Use `SMTP_SECURITY=ssl` with port 465 |
+| `SMTP_FROM`, `SITE_NAME` | the username, `Movie Booking`  | The address and the name the emails come from |
+| `EMAIL_CODES_IN_LOG`  | off                              | Development only: `1` writes the emails to the backend log instead of sending them |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | empty | Switch on "Login with phone number": the Twilio account and Verify service that text the OTPs. All three are needed |
+| `SMS_CODES_IN_LOG`    | off                              | Development only: `1` writes OTPs to the backend log instead of texting them |
+| `ENV_FILE`            | `backend/.env`                   | A file of settings to read at startup. Real environment variables win over it. `none` reads no file |
+
+Settings can be given as environment variables or kept in `backend/.env`
+(copy [backend/.env.example](backend/.env.example)).
 
 **MySQL:** point `DATABASE_URL` at a **new, empty** database (not the old `db_movie`). The tables
 are created on startup, then run `python -m scripts.import_php_dump` to copy the old data in.
@@ -150,7 +335,10 @@ python -m pytest
 
 The tests cover the full booking flow, overbooking, OTP and date checks, keeping bookings
 private, cancelling, keeping the portals apart, theatres not touching each other's data,
-rejecting non-image uploads, and the legacy import.
+rejecting non-image uploads, and the legacy import. Signing in with Google is tested against a
+stand-in provider that follows the same protocol ([tests/fake_oidc.py](backend/tests/fake_oidc.py)).
+Login codes are tested with the emails caught before they leave, and the tests never read
+`backend/.env`, so they cannot use a real account.
 
 ## What changed from the PHP version
 

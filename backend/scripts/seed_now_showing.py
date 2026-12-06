@@ -6,9 +6,12 @@
 - Active movies not in the list are removed the same way the admin "Remove" button does it
   (hidden, shows stopped, existing bookings kept).
 - Listed movies are added if missing (matched by name), and their poster files must exist in
-  media/.
+  media/. A listed "video_url" (trailer link) is filled in only where the movie has none, so a
+  link changed in the admin portal is kept.
 - Each schedule slot (theatre + screen + start time) gets a running show of its movie starting
   today. Any other movie's show in that slot is stopped.
+- If the file has an "upcoming" list, the home page's upcoming movies become exactly that list
+  (matched by name; their images must exist in media/ too).
 Running it again with the same file changes nothing.
 """
 import argparse
@@ -19,7 +22,7 @@ from pathlib import Path
 
 from app.config import MEDIA_DIR, today  # `app` imported first: see app/__init__.py
 from app.database import Base, engine
-from app.models import Movie, MovieStatus, Screen, Show, ShowStatus, ShowTime, Theatre
+from app.models import Movie, MovieStatus, News, Screen, Show, ShowStatus, ShowTime, Theatre
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,9 +44,12 @@ def apply(data: dict, session: Session) -> list[str]:
     log: list[str] = []
     wanted = {m["movie_name"]: m for m in data["movies"]}
 
-    for m in wanted.values():
-        if not (MEDIA_DIR / m["image"]).is_file():
-            raise SystemExit(f"Poster missing for {m['movie_name']}: {MEDIA_DIR / m['image']}")
+    upcoming = {n["name"]: n for n in data.get("upcoming", [])}
+
+    for name, image in [(m["movie_name"], m["image"]) for m in wanted.values()] + \
+                       [(n["name"], n["image"]) for n in upcoming.values()]:
+        if not (MEDIA_DIR / image).is_file():
+            raise SystemExit(f"Poster missing for {name}: {MEDIA_DIR / image}")
 
     # 1. Remove movies that are no longer showing.
     for movie in session.scalars(select(Movie).where(Movie.status == MovieStatus.ACTIVE)):
@@ -64,6 +70,9 @@ def apply(data: dict, session: Session) -> list[str]:
             session.add(movie)
             session.flush()
             log.append(f"added    {name}")
+        elif m.get("video_url") and not movie.video_url:  # never overwrite a link set in the admin portal
+            movie.video_url = m["video_url"]
+            log.append(f"trailer  {name}")
         movies[name] = movie
 
     # 3. One running show per schedule slot.
@@ -79,6 +88,19 @@ def apply(data: dict, session: Session) -> list[str]:
             session.add(Show(st_id=slot.st_id, theatre_id=slot.screen.t_id, movie_id=movie.movie_id,
                              start_date=today(), status=ShowStatus.AVAILABLE, r_status=1))
             log.append(f"show     {entry['movie']} at {entry['theatre']} {entry['screen']} {entry['start_time']}")
+
+    # 4. Upcoming movies on the home page.
+    if "upcoming" in data:
+        for news in session.scalars(select(News)):
+            if news.name not in upcoming:
+                session.delete(news)
+                log.append(f"unlisted {news.name} (upcoming)")
+        have = set(session.scalars(select(News.name)))
+        for name, n in upcoming.items():
+            if name not in have:
+                session.add(News(name=name, cast=n["cast"], news_date=date.fromisoformat(n["release_date"]),
+                                 description=n["description"], attachment=n["image"]))
+                log.append(f"upcoming {name}")
     session.commit()
     return log
 

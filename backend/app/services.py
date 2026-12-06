@@ -1,16 +1,26 @@
 """Shared queries and the JSON shapes the API returns."""
 from datetime import date, timedelta
 
+from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import BOOKING_WINDOW_DAYS, current_time, today
 from .models import Booking, BookingStatus, Movie, News, Screen, Show, ShowTime, Theatre
-from .seating import layout_summary
+from .seating import layout_summary, seat_map
 
 
 def fmt_time(value) -> str:
     return value.strftime("%H:%M")
+
+
+def clean_video_url(value: str) -> str:
+    """A trailer link as entered in a form: trimmed, empty allowed, otherwise http(s) only
+    (so a javascript: or data: link can never end up in a page's href)."""
+    value = value.strip()
+    if value and not value.startswith(("https://", "http://")):
+        raise HTTPException(422, "Trailer link must start with http:// or https://")
+    return value
 
 
 def movie_out(m: Movie) -> dict:
@@ -48,6 +58,8 @@ def screen_out(s: Screen) -> dict:
         "seats": s.seats,
         "charge": s.charge,
         "sections": layout_summary(s),
+        # Every seat, for the "View seat layout" preview in the admin and theatre portals.
+        "layout": seat_map(s, set()),
         "show_times": [
             {"st_id": st.st_id, "name": st.name, "start_time": fmt_time(st.start_time)} for st in s.show_times
         ],
