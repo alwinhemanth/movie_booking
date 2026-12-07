@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api", tags=["public"])
 
 @router.get("/movies")
 def list_movies(q: str | None = None, db: Session = Depends(get_db)):
-    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.release_date.desc())
+    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.release_date.desc(), Movie.movie_id)
     if q and q.strip():
         stmt = stmt.where(Movie.movie_name.icontains(q.strip(), autoescape=True))
     return [movie_out(m) for m in db.scalars(stmt)]
@@ -33,7 +33,7 @@ def get_movie(movie_id: int, db: Session = Depends(get_db)):
         select(Show)
         .join(Show.show_time)
         .where(Show.movie_id == movie_id, Show.status == ShowStatus.AVAILABLE)
-        .order_by(Show.theatre_id, ShowTime.start_time)
+        .order_by(Show.theatre_id, ShowTime.start_time, Show.s_id)
     ).all()
 
     theatres: dict[int, dict] = {}
@@ -53,7 +53,7 @@ def get_movie(movie_id: int, db: Session = Depends(get_db)):
 
 @router.get("/news")
 def list_news(db: Session = Depends(get_db)):
-    return [news_out(n) for n in db.scalars(select(News).order_by(News.news_date))]
+    return [news_out(n) for n in db.scalars(select(News).order_by(News.news_date, News.news_id))]
 
 
 def available_show(db: Session, show_id: int) -> Show:
@@ -71,7 +71,7 @@ def get_show(show_id: int, db: Session = Depends(get_db)):
         select(Show).join(Show.show_time)
         .where(Show.movie_id == show.movie_id, Show.theatre_id == show.theatre_id,
                Show.status == ShowStatus.AVAILABLE)
-        .order_by(ShowTime.start_time)
+        .order_by(ShowTime.start_time, Show.s_id)
     )
     prices = sorted({seat.price for seat in screen.seat_layout})
     return {

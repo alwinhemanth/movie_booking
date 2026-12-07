@@ -52,7 +52,7 @@ def create_show_time(screen_id: int, data: ShowTimeIn, p: Principal = Depends(re
 
 @router.get("/movies")
 def list_movies(_: Principal = Depends(require_theatre), db: Session = Depends(get_db)):
-    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.movie_name)
+    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.movie_name, Movie.movie_id)
     return [movie_out(m) for m in db.scalars(stmt)]
 
 
@@ -98,6 +98,7 @@ def create_shows(data: ShowIn, p: Principal = Depends(require_theatre), db: Sess
     show_times = db.scalars(
         select(ShowTime).join(ShowTime.screen)
         .where(ShowTime.st_id.in_(set(data.show_time_ids)), Screen.t_id == p.user_id)
+        .order_by(ShowTime.st_id)
     ).all()
     if len(show_times) != len(set(data.show_time_ids)):
         raise HTTPException(404, "One or more show times were not found in your theatre")
