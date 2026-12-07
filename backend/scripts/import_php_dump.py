@@ -14,7 +14,7 @@ from datetime import date, time
 from pathlib import Path
 
 from app import models  # imported first: see app/__init__.py
-from app.database import Base, engine
+from app.database import Base, engine, sync_id_counters
 from app.seating import ensure_layouts
 from app.security import hash_password
 from sqlalchemy import Date, Integer, Time, func, insert, select
@@ -158,6 +158,7 @@ def import_dump(sql: str, session: Session) -> dict[str, dict]:
             imported += 1
 
         report[name] = {"imported": imported, "skipped": skipped}
+    sync_id_counters(session)  # the rows came with their own IDs
     session.commit()
     # The PHP screens only had a seat count; give each a seat layout of that size.
     report["seat layouts"] = {"imported": ensure_layouts(session), "skipped": []}

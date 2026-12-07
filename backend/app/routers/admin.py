@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(re
 
 @router.get("/movies")
 def list_movies(db: Session = Depends(get_db)):
-    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.movie_name)
+    stmt = select(Movie).where(Movie.status == MovieStatus.ACTIVE).order_by(Movie.movie_name, Movie.movie_id)
     return [movie_out(m) for m in db.scalars(stmt)]
 
 
@@ -66,7 +66,7 @@ def remove_movie(movie_id: int, db: Session = Depends(get_db)):
 
 @router.get("/theatres")
 def list_theatres(db: Session = Depends(get_db)):
-    return [theatre_out(t) for t in db.scalars(select(Theatre).order_by(Theatre.name))]
+    return [theatre_out(t) for t in db.scalars(select(Theatre).order_by(Theatre.name, Theatre.id))]
 
 
 @router.get("/theatres/credentials")
@@ -117,7 +117,7 @@ def create_show_time(screen_id: int, data: ShowTimeIn, db: Session = Depends(get
 
 @router.get("/news")
 def list_news(db: Session = Depends(get_db)):
-    return [news_out(n) for n in db.scalars(select(News).order_by(News.news_date.desc()))]
+    return [news_out(n) for n in db.scalars(select(News).order_by(News.news_date.desc(), News.news_id))]
 
 
 @router.post("/news", status_code=201)

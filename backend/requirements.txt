@@ -8,6 +8,8 @@ bcrypt>=4.1
 python-multipart>=0.0.9
 python-dotenv>=1.0
 tzdata>=2024.1
+# PostgreSQL driver, in plain Python (nothing compiled for Windows application control to block)
+pg8000>=1.31
 # Only needed when DATABASE_URL points at MySQL (mysql+pymysql://...)
 PyMySQL>=1.1
 # Tests

@@ -6,6 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
+from sqlalchemy import URL
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,7 +18,32 @@ ENV_FILE = os.getenv("ENV_FILE", str(BASE_DIR / ".env"))
 if ENV_FILE and ENV_FILE.lower() != "none":
     load_dotenv(ENV_FILE)
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'booking.db').as_posix()}")
+SQLITE_FILE = BASE_DIR / "booking.db"
+
+
+def database_url(env=os.environ) -> str:
+    """Where the data is kept.
+
+    - DATABASE_URL, when set, is used as it is.
+    - Otherwise PostgreSQL, when POSTGRES_PASSWORD is set: the address is put together from the
+      POSTGRES_* settings, so the password can be written as it is, whatever characters it has.
+    - Otherwise a SQLite file next to the code: nothing to install, for trying the site out.
+    """
+    if env.get("DATABASE_URL", "").strip():
+        return env["DATABASE_URL"].strip()
+    if env.get("POSTGRES_PASSWORD"):
+        return URL.create(
+            "postgresql+pg8000",
+            username=env.get("POSTGRES_USER", "").strip() or "postgres",
+            password=env["POSTGRES_PASSWORD"],
+            host=env.get("POSTGRES_HOST", "").strip() or "localhost",
+            port=int(env.get("POSTGRES_PORT", "").strip() or 5432),
+            database=env.get("POSTGRES_DB", "").strip() or "booking",
+        ).render_as_string(hide_password=False)
+    return f"sqlite:///{SQLITE_FILE.as_posix()}"
+
+
+DATABASE_URL = database_url()
 MEDIA_DIR = Path(os.getenv("MEDIA_DIR", BASE_DIR / "media"))
 FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 
