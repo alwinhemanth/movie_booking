@@ -27,7 +27,8 @@ booking/
 │   │   ├── remote.py       asking other services over HTTPS (Google, Twilio)
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
-│   │   ├── import_php_dump.py   imports legacy/db_movie.sql
+│   │   ├── site_content.py      saves what the site shows into data/, and loads it on a fresh copy
+│   │   ├── import_php_dump.py   imports legacy/db_movie.sql (the old PHP data, not in the repository)
 │   │   ├── copy_database.py     moves the data to another database (SQLite to PostgreSQL)
 │   │   └── set_password.py      reset any login's password
 │   ├── media/          posters (images/) and upcoming-movie images (news_images/)
@@ -47,9 +48,16 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m scripts.import_php_dump  # first time only: loads the old PHP data into the database
-uvicorn app.main:app --reload --port 8000
+python -m scripts.site_content load  # first time only: fills the empty database with the site's content
+uvicorn app.main:app --port 8000
 ```
+
+The first-time step loads [`backend/scripts/data/site_content.json`](backend/scripts/data/site_content.json):
+the theatres with their screens and seat layouts, the movies with their posters and trailer
+links, the shows and the upcoming movies. With no other settings the data goes into a SQLite
+file, `backend/booking.db`; see "Database: PostgreSQL" for the other choice. Sign-in with Google,
+login codes by email and OTPs by text need their keys in `backend/.env`, which is never in the
+repository: copy it from the other computer, or fill in [backend/.env.example](backend/.env.example).
 
 API docs: http://127.0.0.1:8000/docs
 
@@ -63,16 +71,30 @@ npm run dev
 
 Open http://localhost:5173. Vite forwards `/api` and `/media` to the backend on port 8000.
 
-### Logins from the imported data
+### Logins after the first-time step
 
 | Portal   | Username                     | Password   |
 |----------|------------------------------|------------|
 | Admin    | `admin`                      | `password` |
-| Theatre  | `theatre` (theatre "Nadam")  | `password` |
-| Customer | `rahulreghunath11@gmail.com` | `rahul`    |
+| Theatre  | `theatre` (theatre "Nadam"); the others are listed under `theatre_logins` in the content file | `password` |
+| Customer | register on the site, or log in with Google, an email code or a phone OTP | |
 
-These are the old demo passwords, now stored as bcrypt hashes. Change them before anyone else
-can reach the site: `python -m scripts.set_password admin "new-password"`.
+Passwords are never kept in the repository, so loading the content gives the admin and every
+theatre this first password. Change them before anyone else can reach the site:
+`python -m scripts.set_password admin "new-password"`. Customers, their bookings and contact
+messages are not in the repository either.
+
+### Keeping the content in the repository
+
+After movies, posters, trailer links, theatres or shows change on the site, save them again and
+commit the file together with any new images under `backend/media/`:
+
+```bash
+python -m scripts.site_content save
+```
+
+The content file is only loaded into an empty database, so a computer that already has data
+keeps its own.
 
 ## Updating the "now showing" list
 
