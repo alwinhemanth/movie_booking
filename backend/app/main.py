@@ -6,13 +6,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import CORS_ORIGINS, FRONTEND_DIST, MEDIA_DIR
-from .database import Base, SessionLocal, engine
+from .database import Base, SessionLocal, create_database_if_missing, engine
 from .routers import admin, auth, bookings, public, theatre
 from .seating import ensure_layouts
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    create_database_if_missing()  # PostgreSQL only: a new installation needs nothing done by hand
     Base.metadata.create_all(engine)  # also adds new tables (e.g. seats) to an existing database
     with SessionLocal() as db:
         ensure_layouts(db)  # screens from before seat selection get a default layout

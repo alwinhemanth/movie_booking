@@ -131,7 +131,8 @@ class Screen(Base):
     charge: Mapped[int] = mapped_column(Integer)  # lowest seat price ("from ₹X")
 
     theatre: Mapped[Theatre] = relationship(back_populates="screens")
-    show_times: Mapped[list["ShowTime"]] = relationship(back_populates="screen", order_by="ShowTime.start_time")
+    show_times: Mapped[list["ShowTime"]] = relationship(back_populates="screen",
+                                                          order_by="(ShowTime.start_time, ShowTime.st_id)")
     # The seats in the hall today. Seats that were removed from the layout are left out.
     seat_layout: Mapped[list["Seat"]] = relationship(
         primaryjoin=lambda: and_(Seat.screen_id == Screen.screen_id, Seat.section_order != REMOVED_SEAT),

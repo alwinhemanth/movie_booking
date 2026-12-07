@@ -3,7 +3,12 @@ import tempfile
 from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp(prefix="booking-tests-"))
-os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
+# The tests use a throwaway SQLite file. TEST_DATABASE_URL runs them on another database
+# instead, for example a scratch PostgreSQL one (see the README). Every test empties the
+# database it runs on, so never point this at real data.
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_tmp / 'test.db').as_posix()}"
+for _name in ("POSTGRES_PASSWORD", "POSTGRES_USER", "POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB"):
+    os.environ.pop(_name, None)
 os.environ["MEDIA_DIR"] = str(_tmp / "media")
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-at-least-32-bytes"
 os.environ["FRONTEND_DIST"] = str(_tmp / "no-frontend")

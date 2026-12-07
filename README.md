@@ -28,6 +28,7 @@ booking/
 │   │   └── uploads.py      image-only uploads with random file names
 │   ├── scripts/
 │   │   ├── import_php_dump.py   imports legacy/db_movie.sql
+│   │   ├── copy_database.py     moves the data to another database (SQLite to PostgreSQL)
 │   │   └── set_password.py      reset any login's password
 │   ├── media/          posters (images/) and upcoming-movie images (news_images/)
 │   └── tests/          pytest suite
@@ -46,7 +47,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m scripts.import_php_dump  # first time only: loads the old PHP data into booking.db
+python -m scripts.import_php_dump  # first time only: loads the old PHP data into the database
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -284,6 +285,42 @@ The code is in [backend/app/phone_login.py](backend/app/phone_login.py).
   contact number a customer types when registering with a password is never a way in: nobody
   checked it, and several accounts may share it.
 
+## Database: PostgreSQL
+
+Out of the box the site keeps its data in a SQLite file (`backend/booking.db`): nothing to
+install, good for trying it out. For real use, point it at **PostgreSQL**, which copes with many
+people booking at once and with more than one copy of the backend.
+
+### Set it up
+
+1. Install PostgreSQL and remember the password you give its `postgres` user.
+2. In `backend/.env`, set `POSTGRES_PASSWORD` to that password, written as it is.
+3. Start the backend. It makes a database called `booking` if the server has none, and the
+   tables in it.
+
+The other settings have defaults that suit a PostgreSQL on the same computer: `POSTGRES_USER`
+(`postgres`), `POSTGRES_HOST` (`localhost`), `POSTGRES_PORT` (`5432`) and `POSTGRES_DB`
+(`booking`). A hosted PostgreSQL that hands out one address can be given whole as
+`DATABASE_URL=postgresql+pg8000://user:password@host:5432/name`, which wins over the others.
+
+### Bring the data over from SQLite
+
+With PostgreSQL set up as above and the backend stopped:
+
+```bash
+cd backend
+python -m scripts.copy_database            # copies backend/booking.db into PostgreSQL
+```
+
+It only reads the SQLite file, which stays as a backup. Before writing anything it lists rows
+PostgreSQL would refuse (SQLite accepts text that is too long for its column; PostgreSQL does
+not). After writing, it reads everything back and compares it with the source, and keeps the
+copy only if they match. `--replace` empties a destination that already has data, and
+`--from <address>` copies from another database.
+
+The driver is [pg8000](https://github.com/tlocke/pg8000), which is plain Python: nothing to
+compile, and nothing for Windows application control to block.
+
 ## Run it as one server (production-style)
 
 ```bash
@@ -300,7 +337,9 @@ http://localhost:8000.
 
 | Variable              | Default                          | Meaning |
 |-----------------------|----------------------------------|---------|
-| `DATABASE_URL`        | `sqlite:///backend/booking.db`   | For MySQL: `mysql+pymysql://user:pass@localhost/movie_booking` |
+| `POSTGRES_PASSWORD`   | empty                            | Switches the site to PostgreSQL (see "Database: PostgreSQL"): the password of the database user |
+| `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB` | `postgres`, `localhost`, `5432`, `booking` | Where that PostgreSQL is |
+| `DATABASE_URL`        | the SQLite file `backend/booking.db` | A whole database address, which wins over the settings above. PostgreSQL: `postgresql+pg8000://user:pass@host:5432/name`. MySQL: `mysql+pymysql://user:pass@localhost/movie_booking` |
 | `SECRET_KEY`          | insecure dev key (with a warning) | Signs login tokens. **Set this in production.** |
 | `TOKEN_TTL_HOURS`     | `12`                             | How long a login lasts |
 | `DEMO_OTP`            | `123456`                         | OTP accepted by the demo payment |
@@ -339,6 +378,14 @@ rejecting non-image uploads, and the legacy import. Signing in with Google is te
 stand-in provider that follows the same protocol ([tests/fake_oidc.py](backend/tests/fake_oidc.py)).
 Login codes are tested with the emails caught before they leave, and the tests never read
 `backend/.env`, so they cannot use a real account.
+
+The tests run on a throwaway SQLite file. To run them on PostgreSQL as well, name a **scratch**
+database (every test empties it, so never the real one):
+
+```bash
+set TEST_DATABASE_URL=postgresql+pg8000://postgres:password@localhost:5432/booking_test
+python -m pytest
+```
 
 ## What changed from the PHP version
 

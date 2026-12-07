@@ -140,5 +140,5 @@ def shows_in_theatre_query(theatre_id: int):
         .join(Show.show_time)
         .join(ShowTime.screen)
         .where(Screen.t_id == theatre_id)
-        .order_by(Screen.screen_id, ShowTime.start_time)
+        .order_by(Screen.screen_id, ShowTime.start_time, Show.s_id)
     )
